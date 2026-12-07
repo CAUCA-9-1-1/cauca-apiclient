@@ -71,7 +71,7 @@ internal sealed class ApiHttpException : Exception
         try
         {
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            var buffer = new byte[MaxResponseBodyBytes];
+            var buffer = new byte[(int)Math.Min(response.Content.Headers.ContentLength ?? MaxResponseBodyBytes, MaxResponseBodyBytes)];
             var length = 0;
             while (length < buffer.Length)
             {
@@ -107,7 +107,7 @@ internal sealed class ApiHttpException : Exception
         {
             return Encoding.GetEncoding(charSet.Trim('"'));
         }
-        catch (ArgumentException)
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
         {
             return Encoding.UTF8;
         }

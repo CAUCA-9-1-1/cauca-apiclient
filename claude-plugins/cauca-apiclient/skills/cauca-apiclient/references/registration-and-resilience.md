@@ -32,7 +32,8 @@ comes from the container.
 
 Without a client factory, the fluent services and the token handler use one shared static
 `HttpClient` (`SocketsHttpHandler`, connection lifetime 2 minutes, infinite timeout) instead of a new
-one per request.
+one per request. Do not dispose it or change its `Timeout` or `DefaultRequestHeaders`: the `HttpClient`
+returned by `Client()` may be that shared instance.
 
 Register the **concrete** configuration:
 

@@ -78,6 +78,36 @@ public class FluentErrorBodyTests
     }
 
     [Test]
+    public async Task Request_ErrorBodyDeclaresUnsupportedCharset_BodyIsDecodedAsUtf8()
+    {
+        handler.EnqueueResponse(HttpStatusCode.BadRequest, "é", "text/plain; charset=utf-7");
+
+        var action = () => repo.GetStringAsync("orders");
+
+        (await action.Should().ThrowAsync<BadParameterApiException>()).Which.Body.Should().Be("é");
+    }
+
+    [Test]
+    public async Task Request_ErrorBodyStartsWithUtf8Bom_BodyDoesNotContainTheBom()
+    {
+        handler.EnqueueResponse(HttpStatusCode.BadRequest, "﻿hello");
+
+        var action = () => repo.GetStringAsync("orders");
+
+        (await action.Should().ThrowAsync<BadParameterApiException>()).Which.Body.Should().Be("hello");
+    }
+
+    [Test]
+    public async Task Request_ErrorBodyBreaksWhileReading_BodyIsNull()
+    {
+        handler.EnqueueBrokenBodyResponse(HttpStatusCode.BadRequest);
+
+        var action = () => repo.GetStringAsync("orders");
+
+        (await action.Should().ThrowAsync<BadParameterApiException>()).Which.Body.Should().BeNull();
+    }
+
+    [Test]
     public async Task Request_ErrorBodyDeclaresUnknownCharset_BodyIsDecodedAsUtf8()
     {
         handler.EnqueueResponse(HttpStatusCode.BadRequest, "é", "text/plain; charset=unknown-charset");

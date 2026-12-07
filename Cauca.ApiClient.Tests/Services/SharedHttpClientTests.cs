@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using Cauca.ApiClient.Services;
 using Cauca.ApiClient.Tests.Mocks;
@@ -17,6 +18,15 @@ public class SharedHttpClientTests
         var second = new MockRepository(configuration);
 
         first.ResolveClient().Should().BeSameAs(second.ResolveClient());
+    }
+
+    [Test]
+    public void CreateHandler_Always_DisablesCookiesAndRecyclesConnections()
+    {
+        using var handler = SharedHttpClient.CreateHandler();
+
+        handler.UseCookies.Should().BeFalse();
+        handler.PooledConnectionLifetime.Should().Be(TimeSpan.FromMinutes(2));
     }
 
     [Test]

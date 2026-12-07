@@ -16,8 +16,9 @@ Request("customers").AppendSegments(customerId, "orders", orderId)
 ```
 
 - `AppendSegment(object)` / `AppendSegments(params object[])`: values pass through
-  `Convert.ToString(value, InvariantCulture)`. A `null` segment throws `ArgumentNullException` and a segment that is empty or
-  whitespace-only after trimming `/` (`""`, `"/"`, `"  "`) throws `ArgumentException`; nothing is sent.
+  `Convert.ToString(value, InvariantCulture)`. A `null` segment throws `ArgumentNullException` and a segment that is empty
+  or whitespace-only after trimming `/` (`""`, `"/"`, `"  "`) throws `ArgumentException`; nothing is
+  sent.
 - Each segment is trimmed of leading and trailing `/` (`"/details"` → `details`), then escaped with
   `Uri.EscapeDataString`: an inner `/`, `?`, `#`, spaces and `%` are encoded, so one value is exactly
   one segment (`AppendSegment("a/b?c")` → `a%2Fb%3Fc`). Do not escape values yourself (`%` would

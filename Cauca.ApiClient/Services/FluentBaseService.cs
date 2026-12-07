@@ -28,7 +28,7 @@ public abstract class FluentBaseService<TConfiguration> : IFluentRequestExecutor
     protected FluentBaseService(TConfiguration configuration, IRetryPolicyBuilder policyBuilder = null, Func<HttpClient> client = null, string apiPrefix = null)
     {
         Configuration = configuration;
-        Client = client ?? CreateOwnedClient;
+        Client = client ?? GetSharedClient;
         RetryPolicy = (policyBuilder ?? new FluentRetryPolicyBuilder()).BuildRetryPolicy(MaxRetryAttemptOnTransientFailure);
         ApiPrefix = apiPrefix;
     }
@@ -187,7 +187,7 @@ public abstract class FluentBaseService<TConfiguration> : IFluentRequestExecutor
         return builder.Build();
     }
 
-    private static HttpClient CreateOwnedClient()
+    private static HttpClient GetSharedClient()
     {
         return SharedHttpClient.Instance;
     }

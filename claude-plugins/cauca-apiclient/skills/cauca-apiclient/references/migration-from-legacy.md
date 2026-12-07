@@ -59,10 +59,11 @@ Pass the caller's `CancellationToken` to the new call when the legacy one receiv
 | `GetAsync<byte[]>` / `PostAsync<byte[]>` | JSON (base64 string) | raw bytes |
 | `PutAsync<string>`, `DeleteAsync<string>`, `PostFileAsync<string>` | JSON-decoded string | raw text, quotes included |
 | `ApiClientException.GetResponseAsync<T>()` | Flurl's JSON reader | `JsonSerializer.Deserialize<T>` without options (case-sensitive) |
-| Unmapped status codes (409, 422, 429, 503…) | `NoResponseApiException` | `UnexpectedStatusCodeApiException` (with `StatusCode`): a `catch (NoResponseApiException)` no longer matches, `catch (ApiClientException)` does |
+| Unmapped status codes (409, 422, 503…) | `NoResponseApiException` | `UnexpectedStatusCodeApiException` (with `StatusCode`): a `catch (NoResponseApiException)` no longer matches, `catch (ApiClientException)` does |
+| 429 | `NoResponseApiException` | `TooManyRequestsApiException` (derives from `UnexpectedStatusCodeApiException`, has `RetryAfter`), never retried |
 | Void call on a secure client after a token refresh | Threw `UnauthorizedApiException` even when the resend succeeded | Returns normally |
 | File upload | Not retried | Retried like any call |
-| `HttpClient` without a factory | Managed by Flurl | `new HttpClient()` per request: always inject `Func<HttpClient>` |
+| `HttpClient` without a factory | Managed by Flurl | One shared static `HttpClient` (2-minute connection lifetime) when no factory is given; still inject `Func<HttpClient>` so that `AddClient` can supply the factory |
 
 ## Validation
 

@@ -160,6 +160,20 @@ public class FluentRequestUriTests
     }
 
     [Test]
+    public async Task AppendSegment_ValueConvertsToNullString_ThrowsArgumentNullExceptionAndSendsNothing()
+    {
+        var action = () => repo.GetStringWithSegmentAsync("orders", new NullStringValue());
+
+        (await action.Should().ThrowAsync<ArgumentNullException>()).Which.ParamName.Should().Be("segment");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    private sealed class NullStringValue
+    {
+        public override string ToString() => null;
+    }
+
+    [Test]
     public async Task AppendSegment_ValueIsEmpty_MessageDoesNotEchoValue()
     {
         var action = () => repo.GetStringWithSegmentAsync("orders", "  ");

@@ -78,3 +78,23 @@ Add `ResponseBodyNotReceivedApiException : NoResponseApiException`, exposing `St
 * Good: Callers can catch `NoResponseApiException` for both cases, or the subtype to know a status was received.
 * Bad: `NoResponseApiException` gained a protected constructor taking a message (additive).
 
+
+## Amendment 2026-12-07: TooManyRequestsApiException
+
+* Status: accepted
+* Date: 2026-12-07
+* Deciders: Cauca.ApiClient maintainers
+* Technical Story: https://github.com/CAUCA-9-1-1/cauca-apiclient/issues/15
+
+### Context
+
+A 429 answer surfaced as a generic `UnexpectedStatusCodeApiException` without the delay the server asks for, and as `InternalErrorApiException` at login.
+
+### Decision
+
+Add `TooManyRequestsApiException : UnexpectedStatusCodeApiException`, exposing `RetryAfter` (`TimeSpan?`, from the `Retry-After` seconds or HTTP date, never negative). The internal `RestResponseValidator.ThrowExceptionForApiHttpException` throws it for a 429 with an answer; the public `ThrowExceptionForStatusCode` is unchanged, so the legacy stack is unchanged. The fluent login (`FluentRefreshTokenHandler.GetInitialAccessToken`) is a second mapping point and throws it too. A 429 is not retried.
+
+### Consequences
+
+* Good: An existing `catch (UnexpectedStatusCodeApiException)` still matches.
+* Bad: Two behaviour changes under [Backward Compatibility Is The Default For The Public API And Target Frameworks](2026-07-14-public-api-compatibility-policy.md), accepted by the maintainer because no public signature changes: a 429 at login no longer throws `InternalErrorApiException`, and null or empty path segments now throw instead of being skipped.

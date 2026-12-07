@@ -16,8 +16,9 @@ description: >
 
 Package `Cauca.ApiClient` 4.2.0, `net10.0` and `net11.0`. Source: the `cauca-apiclient` repository
 (GitHub `CAUCA-9-1-1`), project `Cauca.ApiClient/`. Every fact below was checked on 2026-11-26 against
-the 4.2.0 source plus the fixes of issue #12 (route query, segment escaping, exception mapping, body
-timeout), which ship in the first release after 4.2.0. On 4.2.0 itself, read "Still on 4.2.0" below.
+the 4.2.0 source plus the fixes of issues #12 and #15 (route query, segment escaping, exception mapping,
+body timeout, route and header validation, 429, shared client), which ship in the first release after
+4.2.0. On 4.2.0 itself, read "Still on 4.2.0" below.
 The repository's `docs/UPGRADING.md` is the migration guide. Where it disagrees with this skill, the
 source wins.
 
@@ -75,9 +76,11 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
   one removes it. Prefer the builder methods anyway.
 - Each segment is trimmed of leading and trailing `/`, then escaped with `Uri.EscapeDataString`: one
   value is exactly one segment (`AppendSegment("a/b")` → `a%2Fb`). Do **not** pre-escape: `%` becomes
-  `%25`. Pass several path pieces as `AppendSegments("a", "b")`. A `null` segment throws `ArgumentNullException`, and an empty or whitespace-only one
-  (`""`, `"/"`, `"  "`) throws `ArgumentException`. A segment holding a `.` or `..`
-  part once split on `/` and `\` (`..`, `../admin`, `a/../b`) throws `ArgumentException`. Segments go into the path even when the route holds a query.
+  `%25`. Pass several path pieces as `AppendSegments("a", "b")`. A `null` segment throws
+  `ArgumentNullException`, and an empty or whitespace-only one (`""`, `"/"`, `"  "`) throws
+  `ArgumentException`. A segment holding a `.` or `..` part once split on `/` and `\` (`..`,
+  `../admin`, `a/../b`) throws `ArgumentException`. Segments go into the path even when the route holds
+  a query.
 - The route and `apiPrefix` must be relative: an absolute URI (`https://host/x`), a leading `\\` or `/\` (a leading
   `//` is trimmed), or a `.` / `..` path part (also `%2e`, `%2E%2e`, `a\..\b`, or hidden behind `%2F` / `%5C`
   as in `a%2F..%2Fb`) or a `#` in the route path throws `ArgumentException`, as does a final URI outside the base URL (scheme, host, port, path). `...`,
@@ -120,10 +123,13 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
 ## Still on 4.2.0
 
 Until a consumer upgrades past 4.2.0, these 4.2.0 behaviours apply instead: a query in the route is
-**dropped**; segments are **not escaped** (escape free text yourself); unmapped status codes and any
-failure of a request resent after a token refresh escape as the internal `ApiHttpException` (catch
-`Exception`); `RequestTimeoutInSeconds` stops at the response headers, so a stalled body blocks until
-the caller's token cancels.
+**dropped**; segments are **not escaped** (escape free text yourself); unmapped status codes (a 429
+included, there is no `TooManyRequestsApiException`) and any failure of a request resent after a token
+refresh escape as the internal `ApiHttpException` (catch `Exception`); `RequestTimeoutInSeconds` stops
+at the response headers, so a stalled body blocks until the caller's token cancels. There is no
+validation of routes, prefixes or header values; a `null` segment is skipped and an empty one gives an
+empty path part; error bodies are not capped; without a factory, a new `HttpClient` is created per
+request.
 
 ## Before production
 

@@ -2,6 +2,7 @@ using System;
 using System.Net;
 using System.Threading.Tasks;
 using Cauca.ApiClient.Exceptions;
+using Cauca.ApiClient.Extensions;
 using Cauca.ApiClient.Services;
 using Cauca.ApiClient.Tests.Helpers;
 using Cauca.ApiClient.Tests.Mocks;
@@ -67,6 +68,33 @@ public class FluentTooManyRequestsTests
         var action = () => CreateRepository().GetStringAsync("orders");
 
         (await action.Should().ThrowAsync<TooManyRequestsApiException>()).Which.RetryAfter.Should().Be(TimeSpan.Zero);
+    }
+
+    [Test]
+    public async Task Request_AnsweredWithInvalidRetryAfter_ExposesNull()
+    {
+        handler.EnqueueResponse(HttpStatusCode.TooManyRequests, null, "text/plain", ("Retry-After", "abc"));
+
+        var action = () => CreateRepository().GetStringAsync("orders");
+
+        (await action.Should().ThrowAsync<TooManyRequestsApiException>()).Which.RetryAfter.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SecureRequest_TooManyRequestsAfterTokenRefresh_ThrowsTooManyRequestsApiExceptionAfterThreeRequests()
+    {
+        var repository = new MockSecureRepository(configuration, handler.CreateClientFactory());
+        repository.AccessInformation.AccessToken = "Token";
+        repository.AccessInformation.RefreshToken = "RefreshToken";
+        repository.AccessInformation.AuthorizationType = "Mock";
+        handler.EnqueueJsonResponse(new MockResponse(), HttpStatusCode.Unauthorized, (RestResponseExtensions.AccessTokenExpired, "True"));
+        handler.EnqueueJsonResponse(new TokenRefreshResult { AccessToken = "NewToken" });
+        handler.EnqueueResponse(HttpStatusCode.TooManyRequests, null, "text/plain", ("Retry-After", "2"));
+
+        var action = () => repository.GetMockStringAsync();
+
+        (await action.Should().ThrowAsync<TooManyRequestsApiException>()).Which.RetryAfter.Should().Be(TimeSpan.FromSeconds(2));
+        handler.Requests.Should().HaveCount(3);
     }
 
     [Test]
