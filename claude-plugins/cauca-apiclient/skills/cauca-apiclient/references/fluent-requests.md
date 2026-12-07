@@ -22,11 +22,13 @@ Request("customers").AppendSegments(customerId, "orders", orderId)
   `Uri.EscapeDataString`: an inner `/`, `?`, `#`, spaces and `%` are encoded, so one value is exactly
   one segment (`AppendSegment("a/b?c")` → `a%2Fb%3Fc`). Do not escape values yourself (`%` would
   become `%25`). To add several path pieces, pass them separately: `AppendSegments("a", "b")`.
-- A segment equal to `.` or `..` (after trimming) throws `ArgumentException`: `System.Uri` would
-  otherwise normalise it and call another endpoint. `...` or `a..b` are accepted.
+- A segment holding a `.` or `..` part once split on `/` and `\` (after trimming: `..`, `../admin`,
+  `a/../b`) throws `ArgumentException`: `System.Uri` would otherwise normalise it and call another
+  endpoint. `a/b` is still one segment, sent as `a%2Fb`. `...` or `a..b` are accepted.
 - The route and the API prefix must be relative. An absolute URI (`https://host/x`), a value starting with
   `\\` or `/\` (a leading `//` is trimmed), or a `.` / `..` path part (also percent-encoded `%2e`, `%2E%2e`, or backslash-separated
-  `a\..\b`) throws `ArgumentException`. After building, the URI must keep the base URL's scheme, host and
+  `a\..\b`, or hidden behind an encoded separator such as `a%2F..%2Fb` or `a%5C..%5Cb`) throws
+  `ArgumentException`, and so does a `#` in the route path (a `#` in the route query is kept). After building, the URI must keep the base URL's scheme, host and
   port and stay under its path. `...`, `a..b`, `v1.2` and `..` inside the route query are accepted. The
   login and refresh URLs follow the same rules. A colon in the first path part reads as a URI scheme and
   throws: put such a value in `AppendSegment`, which sends it as `%3A`.
@@ -61,8 +63,8 @@ Request("orders")
 
 `WithHeader(name, value)` and `WithHeaders(object)` (same shapes as the query). Names are
 case-insensitive, `null` values are skipped, values are added to the request headers with
-`TryAddWithoutValidation`. A name or value containing CR, LF or NUL throws `ArgumentException` (the message
-never contains the value). Content headers (`Content-Type`, `Content-Language`…) are **silently
+`TryAddWithoutValidation`. A name containing CR, LF or NUL, or a value holding anything but a tab and printable
+ASCII (0x20-0x7E), throws `ArgumentException` (the message never contains the value). Content headers (`Content-Type`, `Content-Language`…) are **silently
 dropped** there. A secure client adds `Authorization` itself: do not set it.
 
 ## Body

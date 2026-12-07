@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Cauca.ApiClient.Services;
@@ -14,17 +15,30 @@ internal static partial class RequestUriValidator
 
         var trimmed = value.Trim();
         if (HasUriScheme().IsMatch(trimmed))
-            throw new ArgumentException($"The value '{value}' must be a relative path, not an absolute URI.", parameterName);
+            throw new ArgumentException("The value must be a relative path, not an absolute URI.", parameterName);
 
         if (StartsWithBackslashNetworkPath(trimmed))
-            throw new ArgumentException($"The value '{value}' must be a relative path, not a network path.", parameterName);
+            throw new ArgumentException("The value must be a relative path, not a network path.", parameterName);
+
+        if (trimmed.Contains('#'))
+            throw new ArgumentException("The value must not contain a fragment marker.", parameterName);
 
         foreach (var part in trimmed.Split(PathSeparators))
         {
-            var unescaped = Uri.UnescapeDataString(part);
-            if (unescaped is "." or "..")
-                throw new ArgumentException($"The value '{value}' is not allowed because it navigates the path.", parameterName);
+            if (HasNavigationPart(Uri.UnescapeDataString(part)))
+                throw new ArgumentException("The value is not allowed because it navigates the path.", parameterName);
         }
+    }
+
+    public static void EnsureSegmentDoesNotNavigate(string value, string parameterName)
+    {
+        if (HasNavigationPart(value))
+            throw new ArgumentException("The path segment is not allowed because it navigates the path.", parameterName);
+    }
+
+    private static bool HasNavigationPart(string value)
+    {
+        return value.Split(PathSeparators).Any(part => part is "." or "..");
     }
 
     public static void EnsureUnderBaseUrl(Uri baseUri, Uri requestUri)

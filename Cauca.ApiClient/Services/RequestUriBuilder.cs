@@ -36,7 +36,10 @@ internal static class RequestUriBuilder
             Query = MergeQueries(baseUri.Query, parameters)
         };
 
-        RequestUriValidator.EnsureUnderBaseUrl(normalizedBaseUri, uriBuilder.Uri);
+        var allowedRoot = string.IsNullOrWhiteSpace(sanitizedPrefix)
+            ? normalizedBaseUri
+            : new Uri(normalizedBaseUri, sanitizedPrefix + "/");
+        RequestUriValidator.EnsureUnderBaseUrl(allowedRoot, uriBuilder.Uri);
         return uriBuilder.Uri;
     }
 

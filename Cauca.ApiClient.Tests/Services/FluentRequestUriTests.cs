@@ -96,12 +96,16 @@ public class FluentRequestUriTests
 
     [TestCase(".")]
     [TestCase("..")]
+    [TestCase("../admin")]
+    [TestCase("a/../../b")]
+    [TestCase("a\\..\\b")]
     [TestCase("/..")]
     public async Task AppendSegment_ValueNavigatesThePath_ThrowsArgumentException(string segment)
     {
         var action = () => repo.GetStringWithSegmentAsync("orders", segment);
 
-        await action.Should().ThrowAsync<ArgumentException>().WithMessage($"*'{segment}'*");
+        var thrown = (await action.Should().ThrowAsync<ArgumentException>()).Which;
+        thrown.Message.Should().Be("The path segment is not allowed because it navigates the path. (Parameter 'segment')");
     }
 
     [TestCase("...")]

@@ -36,6 +36,11 @@ public class FluentRequestValidationTests
     [TestCase("orders/%2E%2e/admin")]
     [TestCase("a\\..\\b")]
     [TestCase("./orders")]
+    [TestCase("..#")]
+    [TestCase("..#/admin")]
+    [TestCase("a%2f..%2fb")]
+    [TestCase("x/%2e%2e%2fy")]
+    [TestCase("a%5c..%5cb")]
     [TestCase(" //evil.test/x")]
     [TestCase("\t//evil.test/x")]
     public async Task Request_RouteIsNotAllowed_ThrowsArgumentExceptionAndSendsNothing(string route)
@@ -165,6 +170,10 @@ public class FluentRequestValidationTests
     [TestCase("\n")]
     [TestCase("\0")]
     [TestCase("first\r\nX-Injected: yes")]
+    [TestCase("\u00e9")]
+    [TestCase("\u2028")]
+    [TestCase("\u001b")]
+    [TestCase("\u007f")]
     public async Task WithHeader_ValueContainsForbiddenCharacter_ThrowsArgumentExceptionWithoutValueInMessage(string suffix)
     {
         var value = HeaderValueSecret + suffix;
@@ -174,6 +183,64 @@ public class FluentRequestValidationTests
         var thrown = (await action.Should().ThrowAsync<ArgumentException>()).Which;
         thrown.Message.Should().Contain("X-Test").And.NotContain(HeaderValueSecret);
         handler.Requests.Should().BeEmpty();
+    }
+
+    [TestCase("..#")]
+    [TestCase("..#/admin")]
+    public async Task Request_PrefixIsSetAndRouteNavigatesWithFragment_ThrowsArgumentExceptionAndSendsNothing(string route)
+    {
+        configuration.ApiBaseUrl = "https://api.example/gw/";
+
+        var action = () => CreateRepository("svc/v1").GetStringAsync(route);
+
+        await action.Should().ThrowAsync<ArgumentException>();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public void BuildUri_PrefixIsSetAndRequestLeavesPrefix_ThrowsArgumentException()
+    {
+        var action = () => RequestUriBuilder.BuildUri("https://api.example/gw/", "svc/v1", "orders/..%2F..");
+
+        action.Should().Throw<ArgumentException>();
+    }
+
+    [Test]
+    public void BuildAuthenticationUri_PrefixIsSet_KeepsUriUnderPrefix()
+    {
+        configuration.ApiBaseUrlForAuthentication = "https://api.example/gw/";
+
+        var uri = RequestUriBuilder.BuildAuthenticationUri(configuration, "svc/v1", "Authentication/Login");
+
+        uri.AbsolutePath.Should().Be("/gw/svc/v1/Authentication/Login");
+    }
+
+    [TestCase("\u00e9")]
+    [TestCase("\u2028")]
+    [TestCase("\u001b")]
+    public async Task WithHeaders_ValueIsNotPrintableAscii_ThrowsArgumentExceptionWithoutValueInMessage(string forbidden)
+    {
+        var action = () => CreateRepository().GetStringWithHeadersAsync("orders", new { Another = HeaderValueSecret + forbidden });
+
+        var thrown = (await action.Should().ThrowAsync<ArgumentException>()).Which;
+        thrown.Message.Should().NotContain(HeaderValueSecret).And.NotContain(forbidden);
+    }
+
+    [Test]
+    public async Task Request_RouteIsRejected_MessageDoesNotContainRouteValue()
+    {
+        var action = () => CreateRepository().GetStringAsync("https://evil.example/secret-route");
+
+        var thrown = (await action.Should().ThrowAsync<ArgumentException>()).Which;
+        thrown.Message.Should().NotContain("secret-route");
+    }
+
+    [Test]
+    public async Task WithHeader_ValueContainsTab_IsSentOnTheWire()
+    {
+        await CreateRepository().GetStringWithHeaderAsync("orders", "X-Test", "a\tb");
+
+        handler.Requests.Should().ContainSingle().Which.HasHeader("X-Test").Should().BeTrue();
     }
 
     [Test]

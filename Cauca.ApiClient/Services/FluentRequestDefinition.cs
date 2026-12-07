@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace Cauca.ApiClient.Services;
 
@@ -38,8 +39,7 @@ internal sealed class FluentRequestDefinition
     private static string EscapeSegment(string value)
     {
         var trimmed = value.Trim('/');
-        if (trimmed is "." or "..")
-            throw new ArgumentException($"The path segment '{value}' is not allowed because it navigates the path.");
+        RequestUriValidator.EnsureSegmentDoesNotNavigate(trimmed, "segment");
 
         return Uri.EscapeDataString(trimmed);
     }
@@ -73,8 +73,13 @@ internal sealed class FluentRequestDefinition
         if (ContainsLineBreakOrNull(name))
             throw new ArgumentException("A header name must not contain CR, LF or NUL characters.", "name");
 
-        if (ContainsLineBreakOrNull(value))
-            throw new ArgumentException($"The value of header '{name}' must not contain CR, LF or NUL characters.", "value");
+        if (!IsPrintableHeaderValue(value))
+            throw new ArgumentException($"The value of header '{name}' must contain only printable ASCII characters and tabs.", "value");
+    }
+
+    private static bool IsPrintableHeaderValue(string value)
+    {
+        return value.All(character => character is '\t' or (>= ' ' and <= '~'));
     }
 
     private static bool ContainsLineBreakOrNull(string text)

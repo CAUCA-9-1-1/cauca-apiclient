@@ -75,11 +75,11 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
   one removes it. Prefer the builder methods anyway.
 - Each segment is trimmed of leading and trailing `/`, then escaped with `Uri.EscapeDataString`: one
   value is exactly one segment (`AppendSegment("a/b")` → `a%2Fb`). Do **not** pre-escape: `%` becomes
-  `%25`. Pass several path pieces as `AppendSegments("a", "b")`. A segment equal to `.` or `..` throws
-  `ArgumentException`. Segments go into the path even when the route holds a query.
+  `%25`. Pass several path pieces as `AppendSegments("a", "b")`. A segment holding a `.` or `..`
+  part once split on `/` and `\` (`..`, `../admin`, `a/../b`) throws `ArgumentException`. Segments go into the path even when the route holds a query.
 - The route and `apiPrefix` must be relative: an absolute URI (`https://host/x`), a leading `\\` or `/\` (a leading
-  `//` is trimmed), or a `.` / `..` path part (also `%2e`, `%2E%2e` or `a\..\b`) throws
-  `ArgumentException`, as does a final URI outside the base URL (scheme, host, port, path). `...`,
+  `//` is trimmed), or a `.` / `..` path part (also `%2e`, `%2E%2e`, `a\..\b`, or hidden behind `%2F` / `%5C`
+  as in `a%2F..%2Fb`) or a `#` in the route path throws `ArgumentException`, as does a final URI outside the base URL (scheme, host, port, path). `...`,
   `a..b`, `v1.2` and `..` in the route query are fine. This also covers the login and refresh URLs.
   A colon in the first path part reads as a URI scheme and throws: put such a value in `AppendSegment`,
   which sends it as `%3A`.
@@ -88,8 +88,9 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
   `MM/dd/yyyy HH:mm:ss`. Pre-format dates (`"O"`) and avoid collection parameters.
 - `PutAsync` and `PatchAsync` exist only as generic `PutAsync<T>()` / `PatchAsync<T>()`. With a JSON
   `T`, a 204 No Content throws `JsonException` after the server applied the change: use `<string>`.
-- `WithHeader` / `WithHeaders` throw `ArgumentException` when a name or value contains CR, LF or NUL (the
-  message never shows the value).
+- `WithHeader` / `WithHeaders` throw `ArgumentException` when a name contains CR, LF or NUL or a value holds
+  anything but a tab and printable ASCII (0x20-0x7E; no accents, so encode such text first). The message
+  never shows the value.
 - `Content-Type` cannot be set: `WithHeader` drops content headers and bodies are always
   `application/json`.
 
