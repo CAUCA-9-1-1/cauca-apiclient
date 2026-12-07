@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -10,6 +11,8 @@ namespace Cauca.ApiClient.Services;
 
 internal sealed class ApiHttpException : Exception
 {
+    internal const int MaxResponseBodyBytes = 64 * 1024;
+
     public ApiHttpException(string requestUri, HttpStatusCode? statusCode, bool answerReceived, string responseBody = null, Exception innerException = null)
         : base(CreateMessage(requestUri, statusCode, answerReceived), innerException)
     {
@@ -31,6 +34,8 @@ internal sealed class ApiHttpException : Exception
 
     public IReadOnlyCollection<string> ResponseHeaders { get; init; } = Array.Empty<string>();
 
+    public TimeSpan? RetryAfter { get; init; }
+
     public static async Task<ApiHttpException> CreateAsync(HttpRequestMessage request, HttpResponseMessage response, CancellationToken cancellationToken, Exception innerException = null)
     {
         return new ApiHttpException(
@@ -40,7 +45,8 @@ internal sealed class ApiHttpException : Exception
             await ReadResponseBodyAsync(response, cancellationToken),
             innerException)
         {
-            ResponseHeaders = GetHeaders(response)
+            ResponseHeaders = GetHeaders(response),
+            RetryAfter = GetRetryAfter(response)
         };
     }
 
@@ -64,12 +70,62 @@ internal sealed class ApiHttpException : Exception
 
         try
         {
-            return await response.Content.ReadAsStringAsync(cancellationToken);
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            var buffer = new byte[MaxResponseBodyBytes];
+            var length = 0;
+            while (length < buffer.Length)
+            {
+                var read = await stream.ReadAsync(buffer.AsMemory(length), cancellationToken);
+                if (read == 0)
+                    break;
+
+                length += read;
+            }
+
+            return DecodeBody(buffer, length, response.Content.Headers.ContentType?.CharSet);
         }
         catch
         {
             return null;
         }
+    }
+
+    private static string DecodeBody(byte[] buffer, int length, string charSet)
+    {
+        var encoding = ResolveEncoding(charSet);
+        var preambleLength = buffer.AsSpan(0, length).StartsWith(encoding.Preamble) ? encoding.Preamble.Length : 0;
+
+        return encoding.GetString(buffer, preambleLength, length - preambleLength);
+    }
+
+    private static Encoding ResolveEncoding(string charSet)
+    {
+        if (string.IsNullOrWhiteSpace(charSet))
+            return Encoding.UTF8;
+
+        try
+        {
+            return Encoding.GetEncoding(charSet.Trim('"'));
+        }
+        catch (ArgumentException)
+        {
+            return Encoding.UTF8;
+        }
+    }
+
+    private static TimeSpan? GetRetryAfter(HttpResponseMessage response)
+    {
+        var retryAfter = response?.Headers.RetryAfter;
+        if (retryAfter?.Delta is { } delta)
+            return delta;
+
+        if (retryAfter?.Date is { } date)
+        {
+            var remaining = date - DateTimeOffset.UtcNow;
+            return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+        }
+
+        return null;
     }
 
     private static string CreateMessage(string requestUri, HttpStatusCode? statusCode, bool answerReceived)

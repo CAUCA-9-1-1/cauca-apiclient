@@ -189,7 +189,7 @@ public abstract class FluentBaseService<TConfiguration> : IFluentRequestExecutor
 
     private static HttpClient CreateOwnedClient()
     {
-        return new HttpClient();
+        return SharedHttpClient.Instance;
     }
 
     private static async Task<TResult> ReadValueAsync<TResult>(HttpResponseMessage response, CancellationToken cancellationToken)

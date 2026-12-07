@@ -30,6 +30,9 @@ public class RestResponseValidator
         if (exception.IsResponseBodyNotReceived)
             throw new ResponseBodyNotReceivedApiException(exception.RequestUri, exception.StatusCode.GetValueOrDefault(), exception);
 
+        if (exception.AnswerReceived && exception.StatusCode == HttpStatusCode.TooManyRequests)
+            throw new TooManyRequestsApiException(exception.RequestUri, exception.RetryAfter, exception, exception.ResponseBody);
+
         ThrowExceptionForStatusCode(exception.RequestUri, exception.AnswerReceived, exception.StatusCode, exception, exception.ResponseBody);
     }
 

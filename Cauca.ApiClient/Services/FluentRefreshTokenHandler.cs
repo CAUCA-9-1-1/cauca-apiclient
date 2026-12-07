@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -54,6 +55,9 @@ internal sealed class FluentRefreshTokenHandler(
 
             if (exception.NoResponse())
                 throw new NoResponseApiException(exception);
+
+            if (exception.StatusCode == HttpStatusCode.TooManyRequests)
+                throw new TooManyRequestsApiException(exception.RequestUri, exception.RetryAfter, exception, exception.ResponseBody);
 
             throw new InternalErrorApiException("An error occured in the login process", exception);
         }
@@ -136,7 +140,7 @@ internal sealed class FluentRefreshTokenHandler(
 
             try
             {
-                var httpClient = client?.Invoke() ?? new HttpClient();
+                var httpClient = client?.Invoke() ?? SharedHttpClient.Instance;
                 var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutTokenSource.Token);
                 if (!response.IsSuccessStatusCode)
                 {
