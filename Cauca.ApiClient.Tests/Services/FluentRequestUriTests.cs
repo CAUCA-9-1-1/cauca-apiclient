@@ -174,6 +174,24 @@ public class FluentRequestUriTests
     }
 
     [Test]
+    public async Task AppendSegments_CollectionIsEmpty_ThrowsArgumentExceptionAndSendsNothing()
+    {
+        var action = () => repo.GetStringWithSegmentsAsync("orders", new object[0]);
+
+        (await action.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("segments");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AppendSegments_CollectionIsNull_ThrowsArgumentNullExceptionAndSendsNothing()
+    {
+        var action = () => repo.GetStringWithSegmentsAsync("orders", (object[])null);
+
+        (await action.Should().ThrowAsync<ArgumentNullException>()).Which.ParamName.Should().Be("segments");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task AppendSegment_ValueIsEmpty_MessageDoesNotEchoValue()
     {
         var action = () => repo.GetStringWithSegmentAsync("orders", "  ");

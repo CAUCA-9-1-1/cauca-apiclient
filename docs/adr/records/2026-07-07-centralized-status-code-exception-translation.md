@@ -78,7 +78,6 @@ Add `ResponseBodyNotReceivedApiException : NoResponseApiException`, exposing `St
 * Good: Callers can catch `NoResponseApiException` for both cases, or the subtype to know a status was received.
 * Bad: `NoResponseApiException` gained a protected constructor taking a message (additive).
 
-
 ## Amendment 2026-12-07: TooManyRequestsApiException
 
 * Status: accepted
@@ -97,4 +96,4 @@ Add `TooManyRequestsApiException : UnexpectedStatusCodeApiException`, exposing `
 ### Consequences
 
 * Good: An existing `catch (UnexpectedStatusCodeApiException)` still matches.
-* Bad: Two behaviour changes under [Backward Compatibility Is The Default For The Public API And Target Frameworks](2026-07-14-public-api-compatibility-policy.md), accepted by the maintainer because no public signature changes: a 429 at login no longer throws `InternalErrorApiException`, and null or empty path segments now throw instead of being skipped.
+* Bad: Two behaviour changes under [Backward Compatibility Is The Default For The Public API And Target Frameworks](2026-07-14-public-api-compatibility-policy.md), accepted by the maintainer because no public signature changes: a 429 at login no longer throws `InternalErrorApiException`, and null or empty path segments, and an empty segment collection, now throw instead of being skipped.

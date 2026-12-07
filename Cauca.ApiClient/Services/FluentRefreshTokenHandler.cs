@@ -140,7 +140,7 @@ internal sealed class FluentRefreshTokenHandler(
 
             try
             {
-                var httpClient = client?.Invoke() ?? SharedHttpClient.Instance;
+                var httpClient = client?.Invoke() ?? SharedHttpClient.Create();
                 var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutTokenSource.Token);
                 if (!response.IsSuccessStatusCode)
                 {

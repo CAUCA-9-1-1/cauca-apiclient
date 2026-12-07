@@ -28,7 +28,7 @@ public abstract class FluentBaseService<TConfiguration> : IFluentRequestExecutor
     protected FluentBaseService(TConfiguration configuration, IRetryPolicyBuilder policyBuilder = null, Func<HttpClient> client = null, string apiPrefix = null)
     {
         Configuration = configuration;
-        Client = client ?? GetSharedClient;
+        Client = client ?? CreateFallbackClient;
         RetryPolicy = (policyBuilder ?? new FluentRetryPolicyBuilder()).BuildRetryPolicy(MaxRetryAttemptOnTransientFailure);
         ApiPrefix = apiPrefix;
     }
@@ -187,9 +187,9 @@ public abstract class FluentBaseService<TConfiguration> : IFluentRequestExecutor
         return builder.Build();
     }
 
-    private static HttpClient GetSharedClient()
+    private static HttpClient CreateFallbackClient()
     {
-        return SharedHttpClient.Instance;
+        return SharedHttpClient.Create();
     }
 
     private static async Task<TResult> ReadValueAsync<TResult>(HttpResponseMessage response, CancellationToken cancellationToken)

@@ -63,7 +63,7 @@ Pass the caller's `CancellationToken` to the new call when the legacy one receiv
 | 429 | `NoResponseApiException` | `TooManyRequestsApiException` (derives from `UnexpectedStatusCodeApiException`, has `RetryAfter`), never retried |
 | Void call on a secure client after a token refresh | Threw `UnauthorizedApiException` even when the resend succeeded | Returns normally |
 | File upload | Not retried | Retried like any call |
-| `HttpClient` without a factory | Managed by Flurl | One shared static `HttpClient` (2-minute connection lifetime) when no factory is given; still inject `Func<HttpClient>` so that `AddClient` can supply the factory |
+| `HttpClient` without a factory | Managed by Flurl | A new `HttpClient` per call over one shared static handler (2-minute connection lifetime, pooled connections) when no factory is given; still inject `Func<HttpClient>` so that `AddClient` can supply the factory |
 
 ## Validation
 

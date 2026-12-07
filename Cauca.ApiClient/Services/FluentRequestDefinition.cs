@@ -27,6 +27,11 @@ internal sealed class FluentRequestDefinition
 
     public void AppendSegments(IEnumerable<object> segments)
     {
+        ArgumentNullException.ThrowIfNull(segments);
+
+        if (!segments.Any())
+            throw new ArgumentException("At least one path segment is required.", nameof(segments));
+
         foreach (var segment in segments)
         {
             ArgumentNullException.ThrowIfNull(segment, "segment");

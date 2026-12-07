@@ -6,10 +6,15 @@ namespace Cauca.ApiClient.Services;
 
 internal static class SharedHttpClient
 {
-    public static HttpClient Instance { get; } = new(CreateHandler())
+    internal static SocketsHttpHandler Handler { get; } = CreateHandler();
+
+    public static HttpClient Create()
     {
-        Timeout = Timeout.InfiniteTimeSpan
-    };
+        return new HttpClient(Handler, disposeHandler: false)
+        {
+            Timeout = Timeout.InfiniteTimeSpan
+        };
+    }
 
     internal static SocketsHttpHandler CreateHandler()
     {

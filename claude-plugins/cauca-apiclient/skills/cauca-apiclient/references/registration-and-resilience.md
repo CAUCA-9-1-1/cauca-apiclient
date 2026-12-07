@@ -30,10 +30,9 @@ public constructor has a `Func<HttpClient>` parameter, they pass a factory over
 `IHttpClientFactory.CreateClient(name)`. Every other constructor argument, the configuration included,
 comes from the container.
 
-Without a client factory, the fluent services and the token handler use one shared static
-`HttpClient` (`SocketsHttpHandler`, connection lifetime 2 minutes, infinite timeout) instead of a new
-one per request. Do not dispose it or change its `Timeout` or `DefaultRequestHeaders`: the `HttpClient`
-returned by `Client()` may be that shared instance.
+Without a client factory, the fluent services and the token handler create a new `HttpClient` per call
+over one shared static `SocketsHttpHandler` (connection lifetime 2 minutes, cookies disabled), so
+connections are pooled while headers set on, or disposal of, one client affect nothing else.
 
 Register the **concrete** configuration:
 

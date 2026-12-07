@@ -15,7 +15,7 @@ description: >
 # Cauca.ApiClient
 
 Package `Cauca.ApiClient` 4.2.0, `net10.0` and `net11.0`. Source: the `cauca-apiclient` repository
-(GitHub `CAUCA-9-1-1`), project `Cauca.ApiClient/`. Every fact below was checked on 2026-11-26 against
+(GitHub `CAUCA-9-1-1`), project `Cauca.ApiClient/`. Every fact below was checked on 2026-12-07 against
 the 4.2.0 source plus the fixes of issues #12 and #15 (route query, segment escaping, exception mapping,
 body timeout, route and header validation, 429, shared client), which ship in the first release after
 4.2.0. On 4.2.0 itself, read "Still on 4.2.0" below.
@@ -64,7 +64,7 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
 
 **Construction**
 - Take `Func<HttpClient>` in the constructor and pass it to the base. Without it, the base uses one
-  shared static `HttpClient` (2 minute connection lifetime, infinite timeout), and `AddClient` cannot
+  `HttpClient` per call over one shared handler (2 minute connection lifetime, infinite timeout), and `AddClient` cannot
   inject the factory.
 - `FluentBaseSecureService` has two constructors: `(configuration, policyBuilder)` and
   `(configuration, clientFactory, apiPrefix)`. You cannot pass both a factory and a custom retry
@@ -78,7 +78,8 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
   value is exactly one segment (`AppendSegment("a/b")` → `a%2Fb`). Do **not** pre-escape: `%` becomes
   `%25`. Pass several path pieces as `AppendSegments("a", "b")`. A `null` segment throws
   `ArgumentNullException`, and an empty or whitespace-only one (`""`, `"/"`, `"  "`) throws
-  `ArgumentException`. A segment holding a `.` or `..` part once split on `/` and `\` (`..`,
+  `ArgumentException`; an empty `AppendSegments()` array throws `ArgumentException` and a `null` array
+  `ArgumentNullException`. A segment holding a `.` or `..` part once split on `/` and `\` (`..`,
   `../admin`, `a/../b`) throws `ArgumentException`. Segments go into the path even when the route holds
   a query.
 - The route and `apiPrefix` must be relative: an absolute URI (`https://host/x`), a leading `\\` or `/\` (a leading

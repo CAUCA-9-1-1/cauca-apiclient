@@ -67,4 +67,5 @@ Timeouts and errors with this handler:
   fails with `NoResponseApiException` after about 14 s of retries);
 - the API call itself is bounded only by the typed client's own `HttpClient.Timeout` (100 s by default);
 - login and refresh failures come out of `SendAsync` as exceptions (`InvalidCredentialException`,
-  `NoResponseApiException`, `TooManyRequestsApiException`, `InternalErrorApiException`), not as HTTP responses.
+  `NoResponseApiException`, `TooManyRequestsApiException`, `InternalErrorApiException`), not as HTTP
+  responses.

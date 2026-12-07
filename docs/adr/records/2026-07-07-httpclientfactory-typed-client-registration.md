@@ -52,9 +52,10 @@ Option B ("inject a single shared `HttpClient`") was rejected. A fluent service 
 
 ### Decision
 
-Option B is now used, only for the factory-less fallback. A single static `HttpClient` is shared, built on `SocketsHttpHandler` with `PooledConnectionLifetime` of 2 minutes (DNS refresh and pooling), `UseCookies = false` (no cookie jar shared across identities) and an infinite `Timeout`, so the per-attempt timeout stays in the service. The DI path (Option A) is unchanged.
+Option B is now used, only for the factory-less fallback. A single static `SocketsHttpHandler` is shared, with `PooledConnectionLifetime` of 2 minutes (DNS refresh and pooling) and `UseCookies = false` (no cookie jar shared across identities). Each call gets a new `HttpClient` over it (`disposeHandler: false`) with an infinite `Timeout`, so the per-attempt timeout stays in the service. The DI path (Option A) is unchanged.
 
 ### Consequences
 
 * Good: No socket exhaustion for clients built without a factory.
-* Bad: Code must not dispose or mutate the client returned by `Client()` (`Timeout`, `DefaultRequestHeaders`), because it may be the shared instance.
+* Good: Headers set on, or disposal of, the client returned by `Client()` affect only that client, never the shared handler.
+* Bad: A short-lived `HttpClient` object is allocated per call (cheap; the handler and its connections are reused).
