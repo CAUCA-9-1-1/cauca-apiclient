@@ -39,6 +39,7 @@ internal static class RequestUriBuilder
         var allowedRoot = string.IsNullOrWhiteSpace(sanitizedPrefix)
             ? normalizedBaseUri
             : new Uri(normalizedBaseUri, sanitizedPrefix + "/");
+        RequestUriValidator.EnsureUnderBaseUrl(normalizedBaseUri, allowedRoot);
         RequestUriValidator.EnsureUnderBaseUrl(allowedRoot, uriBuilder.Uri);
         return uriBuilder.Uri;
     }

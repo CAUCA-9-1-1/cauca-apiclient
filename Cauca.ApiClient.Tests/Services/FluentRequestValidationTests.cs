@@ -115,6 +115,9 @@ public class FluentRequestValidationTests
     [TestCase("%2e%2e")]
     [TestCase("https://evil.test")]
     [TestCase("\\\\evil.test")]
+    [TestCase(" //evil.test")]
+    [TestCase("\t//evil.test/api")]
+    [TestCase(" //test/other")]
     public async Task Request_ApiPrefixIsNotAllowed_ThrowsArgumentExceptionAndSendsNothing(string apiPrefix)
     {
         var action = () => CreateRepository(apiPrefix).GetStringAsync("orders");
@@ -144,10 +147,13 @@ public class FluentRequestValidationTests
         action.Should().Throw<ArgumentException>();
     }
 
-    [Test]
-    public async Task Login_ApiPrefixNavigatesThePath_ThrowsArgumentExceptionAndSendsNothing()
+    [TestCase("..")]
+    [TestCase(" //evil.test")]
+    [TestCase("\t//evil.test/api")]
+    [TestCase(" //test/other")]
+    public async Task Login_ApiPrefixIsNotAllowed_ThrowsArgumentExceptionAndSendsNothing(string apiPrefix)
     {
-        var tokenHandler = new FluentRefreshTokenHandler(configuration, new AccessInformation(), new InstantRetryBuilder().BuildRetryPolicy(0), handler.CreateClientFactory(), "..");
+        var tokenHandler = new FluentRefreshTokenHandler(configuration, new AccessInformation(), new InstantRetryBuilder().BuildRetryPolicy(0), handler.CreateClientFactory(), apiPrefix);
 
         var action = () => tokenHandler.Login();
 
@@ -183,6 +189,20 @@ public class FluentRequestValidationTests
         var thrown = (await action.Should().ThrowAsync<ArgumentException>()).Which;
         thrown.Message.Should().Contain("X-Test").And.NotContain(HeaderValueSecret);
         handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task WithHeaders_ValueConvertsToNull_SendsRequest()
+    {
+        var action = () => CreateRepository().GetStringWithHeadersAsync("orders", new { Empty = new NullStringValue() });
+
+        await action.Should().NotThrowAsync();
+        handler.Requests.Should().ContainSingle();
+    }
+
+    private sealed class NullStringValue
+    {
+        public override string ToString() => null;
     }
 
     [TestCase("..#")]

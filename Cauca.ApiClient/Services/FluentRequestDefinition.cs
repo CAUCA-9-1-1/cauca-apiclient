@@ -79,7 +79,7 @@ internal sealed class FluentRequestDefinition
 
     private static bool IsPrintableHeaderValue(string value)
     {
-        return value.All(character => character is '\t' or (>= ' ' and <= '~'));
+        return value is null || value.All(character => character is '\t' or (>= ' ' and <= '~'));
     }
 
     private static bool ContainsLineBreakOrNull(string text)
