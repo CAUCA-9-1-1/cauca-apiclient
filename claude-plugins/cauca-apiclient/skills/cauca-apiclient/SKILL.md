@@ -77,10 +77,12 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
   value is exactly one segment (`AppendSegment("a/b")` → `a%2Fb`). Do **not** pre-escape: `%` becomes
   `%25`. Pass several path pieces as `AppendSegments("a", "b")`. A segment equal to `.` or `..` throws
   `ArgumentException`. Segments go into the path even when the route holds a query.
-- The route and `apiPrefix` must be relative: an absolute URI (`https://host/x`), a leading `//` or `\\`, or
-  a `.` / `..` path part (also `%2e`, `%2E%2e` or `a\..\b`) throws `ArgumentException`, as does a final
-  URI outside the base URL (scheme, host, port, path). `...`, `a..b`, `v1.2` and `..` in the route query
-  are fine. This also covers the login and refresh URLs.
+- The route and `apiPrefix` must be relative: an absolute URI (`https://host/x`), a leading `\\` or `/\` (a leading
+  `//` is trimmed), or a `.` / `..` path part (also `%2e`, `%2E%2e` or `a\..\b`) throws
+  `ArgumentException`, as does a final URI outside the base URL (scheme, host, port, path). `...`,
+  `a..b`, `v1.2` and `..` in the route query are fine. This also covers the login and refresh URLs.
+  A colon in the first path part reads as a URI scheme and throws: put such a value in `AppendSegment`,
+  which sends it as `%3A`.
 - Query values go through `Convert.ToString(value, InvariantCulture)`. Collections are not expanded
   (`ids=System.Collections.Generic.List...`), one key holds one value, and a `DateTime` comes out as
   `MM/dd/yyyy HH:mm:ss`. Pre-format dates (`"O"`) and avoid collection parameters.

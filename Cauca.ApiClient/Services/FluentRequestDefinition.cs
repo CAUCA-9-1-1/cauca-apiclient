@@ -8,6 +8,7 @@ internal sealed class FluentRequestDefinition
 {
     public FluentRequestDefinition(string route)
     {
+        RequestUriValidator.EnsureRelativePath(RequestUriBuilder.SplitRoute(route).Path, nameof(route));
         Route = route;
     }
 
@@ -70,10 +71,10 @@ internal sealed class FluentRequestDefinition
     private static void EnsureHeaderIsValid(string name, string value)
     {
         if (ContainsLineBreakOrNull(name))
-            throw new ArgumentException("A header name must not contain CR, LF or NUL characters.", "headers");
+            throw new ArgumentException("A header name must not contain CR, LF or NUL characters.", "name");
 
         if (ContainsLineBreakOrNull(value))
-            throw new ArgumentException($"The value of header '{name}' must not contain CR, LF or NUL characters.", "headers");
+            throw new ArgumentException($"The value of header '{name}' must not contain CR, LF or NUL characters.", "value");
     }
 
     private static bool ContainsLineBreakOrNull(string text)
@@ -95,11 +96,7 @@ internal sealed class FluentRequestDefinition
 
     public string BuildRoute()
     {
-        var route = Route ?? string.Empty;
-        var queryIndex = route.IndexOf('?');
-        var path = queryIndex < 0 ? route : route[..queryIndex];
-        var query = queryIndex < 0 ? string.Empty : route[queryIndex..];
-        RequestUriValidator.EnsureRelativePath(path, nameof(Route));
+        var (path, query) = RequestUriBuilder.SplitRoute(Route);
 
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(path))

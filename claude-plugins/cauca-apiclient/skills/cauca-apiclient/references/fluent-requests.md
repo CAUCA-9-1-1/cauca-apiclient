@@ -25,10 +25,11 @@ Request("customers").AppendSegments(customerId, "orders", orderId)
 - A segment equal to `.` or `..` (after trimming) throws `ArgumentException`: `System.Uri` would
   otherwise normalise it and call another endpoint. `...` or `a..b` are accepted.
 - The route and the API prefix must be relative. An absolute URI (`https://host/x`), a value starting with
-  `//` or `\\`, or a `.` / `..` path part (also percent-encoded `%2e`, `%2E%2e`, or backslash-separated
+  `\\` or `/\` (a leading `//` is trimmed), or a `.` / `..` path part (also percent-encoded `%2e`, `%2E%2e`, or backslash-separated
   `a\..\b`) throws `ArgumentException`. After building, the URI must keep the base URL's scheme, host and
   port and stay under its path. `...`, `a..b`, `v1.2` and `..` inside the route query are accepted. The
-  login and refresh URLs follow the same rules.
+  login and refresh URLs follow the same rules. A colon in the first path part reads as a URI scheme and
+  throws: put such a value in `AppendSegment`, which sends it as `%3A`.
 - The route itself is not escaped. A query string in the route is kept and merged with the builder's
   parameters: `Request("orders?status=open").AddQueryParameter("page", 2)` → `orders?status=open&page=2`.
   A builder parameter whose name matches a route parameter (case-insensitive) replaces it; a `null`

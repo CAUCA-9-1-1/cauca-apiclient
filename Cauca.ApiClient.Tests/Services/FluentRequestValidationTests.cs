@@ -30,7 +30,6 @@ public class FluentRequestValidationTests
 
     [TestCase("https://evil.test/x")]
     [TestCase("http://evil.test/x")]
-    [TestCase("//evil.test/x")]
     [TestCase("\\\\evil.test\\x")]
     [TestCase("orders/..")]
     [TestCase("orders/%2e%2e/admin")]
@@ -40,6 +39,37 @@ public class FluentRequestValidationTests
     public async Task Request_RouteIsNotAllowed_ThrowsArgumentExceptionAndSendsNothing(string route)
     {
         var action = () => CreateRepository().GetStringAsync(route);
+
+        await action.Should().ThrowAsync<ArgumentException>();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Request_RouteHasTrailingWhitespaceAndNavigatesPrefix_ThrowsArgumentExceptionAndSendsNothing()
+    {
+        var action = () => CreateRepository("v1").GetStringAsync(".. ");
+
+        await action.Should().ThrowAsync<ArgumentException>();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [TestCase("//orders", "/api/orders")]
+    [TestCase("//evil.test/x", "/api/evil.test/x")]
+    public async Task Request_RouteStartsWithTwoSlashes_TrimsThemAndStaysUnderBase(string route, string expectedPath)
+    {
+        await CreateRepository().GetStringAsync(route);
+
+        var uri = handler.Requests.Should().ContainSingle().Which.Uri;
+        uri.Host.Should().Be("test");
+        uri.AbsolutePath.Should().Be(expectedPath);
+    }
+
+    [Test]
+    public async Task SecureRequest_RouteIsNotAllowedAndLoggedOut_ThrowsBeforeAnyRequestIsSent()
+    {
+        var repository = new MockSecureRepository(configuration, handler.CreateClientFactory());
+
+        var action = () => repository.GetStringAsync("https://evil.test/x");
 
         await action.Should().ThrowAsync<ArgumentException>();
         handler.Requests.Should().BeEmpty();

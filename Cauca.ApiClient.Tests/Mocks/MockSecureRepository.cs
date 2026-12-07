@@ -39,6 +39,11 @@ namespace Cauca.ApiClient.Tests.Mocks
             return Request("mock").GetStringAsync();
         }
 
+        public Task<string> GetStringAsync(string route)
+        {
+            return Request(route).GetStringAsync();
+        }
+
         public Task DeleteMockAsync()
         {
             return Request("mock").DeleteAsync();

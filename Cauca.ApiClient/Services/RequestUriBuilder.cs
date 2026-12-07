@@ -24,7 +24,7 @@ internal static class RequestUriBuilder
     {
         var normalizedBaseUri = new Uri((baseUrl ?? string.Empty).TrimEnd('/') + "/", UriKind.Absolute);
         RequestUriValidator.EnsureRelativePath(apiPrefix, nameof(apiPrefix));
-        RequestUriValidator.EnsureRelativePath(GetRoutePath(url), nameof(url));
+        RequestUriValidator.EnsureRelativePath(SplitRoute(url).Path, "route");
         var sanitizedPrefix = TrimPathSegment(apiPrefix);
         var sanitizedUrl = TrimRoute(url);
         var baseUri = string.IsNullOrWhiteSpace(sanitizedPrefix)
@@ -40,13 +40,15 @@ internal static class RequestUriBuilder
         return uriBuilder.Uri;
     }
 
-    private static string GetRoutePath(string route)
+    internal static (string Path, string Query) SplitRoute(string route)
     {
         if (string.IsNullOrEmpty(route))
-            return route;
+            return (string.Empty, string.Empty);
 
         var queryIndex = route.IndexOf('?');
-        return queryIndex < 0 ? route : route[..queryIndex];
+        return queryIndex < 0
+            ? (route, string.Empty)
+            : (route[..queryIndex], route[queryIndex..]);
     }
 
     private static string MergeQueries(string routeQuery, List<(string Key, object Value)> parameters)
@@ -71,13 +73,8 @@ internal static class RequestUriBuilder
 
     private static string TrimRoute(string route)
     {
-        if (string.IsNullOrWhiteSpace(route))
-            return string.Empty;
-
-        var queryIndex = route.IndexOf('?');
-        return queryIndex < 0
-            ? TrimPathSegment(route)
-            : TrimPathSegment(route[..queryIndex]) + route[queryIndex..];
+        var (path, query) = SplitRoute(route);
+        return TrimPathSegment(path) + query;
     }
 
     private static string TrimPathSegment(string value)

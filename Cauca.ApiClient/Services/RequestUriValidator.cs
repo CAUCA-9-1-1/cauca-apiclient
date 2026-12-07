@@ -12,11 +12,11 @@ internal static partial class RequestUriValidator
         if (string.IsNullOrWhiteSpace(value))
             return;
 
-        var trimmed = value.TrimStart();
+        var trimmed = value.Trim();
         if (HasUriScheme().IsMatch(trimmed))
             throw new ArgumentException($"The value '{value}' must be a relative path, not an absolute URI.", parameterName);
 
-        if (trimmed.Length >= 2 && IsSeparator(trimmed[0]) && IsSeparator(trimmed[1]))
+        if (StartsWithBackslashNetworkPath(trimmed))
             throw new ArgumentException($"The value '{value}' must be a relative path, not a network path.", parameterName);
 
         foreach (var part in trimmed.Split(PathSeparators))
@@ -43,9 +43,12 @@ internal static partial class RequestUriValidator
             throw new ArgumentException("The request URI must stay under the path of the configured base URL.");
     }
 
-    private static bool IsSeparator(char character)
+    private static bool StartsWithBackslashNetworkPath(string value)
     {
-        return character is '/' or '\\';
+        return value.Length >= 2
+            && Array.IndexOf(PathSeparators, value[0]) >= 0
+            && Array.IndexOf(PathSeparators, value[1]) >= 0
+            && (value[0] == '\\' || value[1] == '\\');
     }
 
     [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9+.\-]*:")]

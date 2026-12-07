@@ -13,7 +13,6 @@ public class RequestUriValidatorTests
     [TestCase("ftp://evil.test/x")]
     [TestCase("mailto:someone@test")]
     [TestCase("C:/x")]
-    [TestCase("//evil.test/x")]
     [TestCase("\\\\evil.test\\x")]
     [TestCase("/\\evil.test/x")]
     [TestCase(".")]
@@ -23,6 +22,11 @@ public class RequestUriValidatorTests
     [TestCase("orders/%2e")]
     [TestCase("orders/%2E%2e/5")]
     [TestCase("a\\..\\b")]
+    [TestCase(".. ")]
+    [TestCase("..\t")]
+    [TestCase("..\n")]
+    [TestCase("orders/.. ")]
+    [TestCase(". ")]
     public void EnsureRelativePath_ValueIsNotAllowed_ThrowsArgumentException(string value)
     {
         var action = () => RequestUriValidator.EnsureRelativePath(value, "route");
@@ -34,6 +38,7 @@ public class RequestUriValidatorTests
     [TestCase("")]
     [TestCase("orders")]
     [TestCase("/orders/")]
+    [TestCase("//orders")]
     [TestCase("api/v1.2/orders")]
     [TestCase("...")]
     [TestCase("a..b")]
