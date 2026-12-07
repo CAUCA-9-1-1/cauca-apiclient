@@ -24,6 +24,11 @@ Request("customers").AppendSegments(customerId, "orders", orderId)
   become `%25`). To add several path pieces, pass them separately: `AppendSegments("a", "b")`.
 - A segment equal to `.` or `..` (after trimming) throws `ArgumentException`: `System.Uri` would
   otherwise normalise it and call another endpoint. `...` or `a..b` are accepted.
+- The route and the API prefix must be relative. An absolute URI (`https://host/x`), a value starting with
+  `//` or `\\`, or a `.` / `..` path part (also percent-encoded `%2e`, `%2E%2e`, or backslash-separated
+  `a\..\b`) throws `ArgumentException`. After building, the URI must keep the base URL's scheme, host and
+  port and stay under its path. `...`, `a..b`, `v1.2` and `..` inside the route query are accepted. The
+  login and refresh URLs follow the same rules.
 - The route itself is not escaped. A query string in the route is kept and merged with the builder's
   parameters: `Request("orders?status=open").AddQueryParameter("page", 2)` → `orders?status=open&page=2`.
   A builder parameter whose name matches a route parameter (case-insensitive) replaces it; a `null`
@@ -55,7 +60,8 @@ Request("orders")
 
 `WithHeader(name, value)` and `WithHeaders(object)` (same shapes as the query). Names are
 case-insensitive, `null` values are skipped, values are added to the request headers with
-`TryAddWithoutValidation`. Content headers (`Content-Type`, `Content-Language`…) are **silently
+`TryAddWithoutValidation`. A name or value containing CR, LF or NUL throws `ArgumentException` (the message
+never contains the value). Content headers (`Content-Type`, `Content-Language`…) are **silently
 dropped** there. A secure client adds `Authorization` itself: do not set it.
 
 ## Body

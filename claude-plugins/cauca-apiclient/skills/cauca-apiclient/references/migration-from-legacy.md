@@ -54,7 +54,7 @@ Pass the caller's `CancellationToken` to the new call when the legacy one receiv
 |---|---|---|
 | Query in the URL string | With a factory: sent as a query. Without: `?` encoded as `%3F` into the path | Kept and merged with the builder's parameters (dropped in 4.2.0) |
 | `apiPrefix` | Ignored when no factory was passed | Always applied: the URL can change |
-| Path pieces | Concatenated strings | One escaped value per segment, outer `/` trimmed: a `/` inside a value becomes `%2F`; `.` and `..` throw `ArgumentException` |
+| Path pieces | Concatenated strings | One escaped value per segment, outer `/` trimmed: a `/` inside a value becomes `%2F`; `.` and `..` throw `ArgumentException`; an absolute or `//` route, or a `.`/`..` part in the route or prefix, throws `ArgumentException` |
 | JSON body | Flurl 4 serializer: **PascalCase** names (no naming policy) | camelCase (web defaults): harmless for ASP.NET Core servers, check any other server |
 | `GetAsync<byte[]>` / `PostAsync<byte[]>` | JSON (base64 string) | raw bytes |
 | `PutAsync<string>`, `DeleteAsync<string>`, `PostFileAsync<string>` | JSON-decoded string | raw text, quotes included |
