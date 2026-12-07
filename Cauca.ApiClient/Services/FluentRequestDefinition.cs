@@ -29,8 +29,7 @@ internal sealed class FluentRequestDefinition
     {
         foreach (var segment in segments)
         {
-            if (segment is null)
-                continue;
+            ArgumentNullException.ThrowIfNull(segment, "segment");
 
             Segments.Add(EscapeSegment(Convert.ToString(segment, CultureInfo.InvariantCulture)));
         }
@@ -38,7 +37,13 @@ internal sealed class FluentRequestDefinition
 
     private static string EscapeSegment(string value)
     {
-        var trimmed = value.Trim('/');
+        var trimmed = value?.Trim('/');
+        if (trimmed is null)
+            throw new ArgumentNullException("segment");
+
+        if (string.IsNullOrWhiteSpace(trimmed))
+            throw new ArgumentException("The path segment must not be empty.", "segment");
+
         RequestUriValidator.EnsureSegmentDoesNotNavigate(trimmed, "segment");
 
         return Uri.EscapeDataString(trimmed);
