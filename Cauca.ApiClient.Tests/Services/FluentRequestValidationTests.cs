@@ -36,6 +36,8 @@ public class FluentRequestValidationTests
     [TestCase("orders/%2E%2e/admin")]
     [TestCase("a\\..\\b")]
     [TestCase("./orders")]
+    [TestCase(" //evil.test/x")]
+    [TestCase("\t//evil.test/x")]
     public async Task Request_RouteIsNotAllowed_ThrowsArgumentExceptionAndSendsNothing(string route)
     {
         var action = () => CreateRepository().GetStringAsync(route);
