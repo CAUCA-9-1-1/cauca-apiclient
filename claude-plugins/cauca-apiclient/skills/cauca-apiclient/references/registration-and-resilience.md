@@ -30,6 +30,10 @@ public constructor has a `Func<HttpClient>` parameter, they pass a factory over
 `IHttpClientFactory.CreateClient(name)`. Every other constructor argument, the configuration included,
 comes from the container.
 
+Without a client factory, the fluent services and the token handler use one shared static
+`HttpClient` (`SocketsHttpHandler`, connection lifetime 2 minutes, infinite timeout) instead of a new
+one per request.
+
 Register the **concrete** configuration:
 
 ```csharp
@@ -84,7 +88,7 @@ acknowledgment timeout).
 ## Retries
 
 The default `FluentRetryPolicyBuilder` (Polly) retries on 408, 502, 503, 504, a timeout, or no
-response, 3 times, waiting 2, 4 and 8 seconds. A failure after the status was received (body not
+response, 3 times, waiting 2, 4 and 8 seconds. A 429 is never retried. A failure after the status was received (body not
 received) is never retried. It retries **every verb**. Before relying on it for a
 POST, PUT or DELETE, make sure the server treats a repeat as harmless (idempotency key, upsert, natural
 key), or remove the retries for that client.

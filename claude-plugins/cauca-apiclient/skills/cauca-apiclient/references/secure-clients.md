@@ -26,7 +26,8 @@ its `ExternalSystemAuthenticationController`.
 Login errors:
 - 401 → `InvalidCredentialException` (derives from `Exception`, not `ApiClientException`). Its message
   contains the `UserId` for a user login.
-- no response → `NoResponseApiException`; any other failure → `InternalErrorApiException`.
+- no response → `NoResponseApiException`; 429 → `TooManyRequestsApiException` (with `RetryAfter`, not
+  retried); any other failure → `InternalErrorApiException`.
 
 A refresh failure other than an expired or invalid refresh token (no response, 500…) is swallowed and
 leaves the access token empty. The current request is still resent, with an empty token, and usually

@@ -62,9 +62,9 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
   only `IOptions<T>`, so the client fails to resolve. Register the concrete instance.
 
 **Construction**
-- Take `Func<HttpClient>` in the constructor and pass it to the base. Without it, the base creates a
-  `new HttpClient()` **for every request** (socket exhaustion), and `AddClient` cannot inject the
-  factory.
+- Take `Func<HttpClient>` in the constructor and pass it to the base. Without it, the base uses one
+  shared static `HttpClient` (2 minute connection lifetime, infinite timeout), and `AddClient` cannot
+  inject the factory.
 - `FluentBaseSecureService` has two constructors: `(configuration, policyBuilder)` and
   `(configuration, clientFactory, apiPrefix)`. You cannot pass both a factory and a custom retry
   policy builder.
@@ -75,7 +75,8 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
   one removes it. Prefer the builder methods anyway.
 - Each segment is trimmed of leading and trailing `/`, then escaped with `Uri.EscapeDataString`: one
   value is exactly one segment (`AppendSegment("a/b")` → `a%2Fb`). Do **not** pre-escape: `%` becomes
-  `%25`. Pass several path pieces as `AppendSegments("a", "b")`. A segment holding a `.` or `..`
+  `%25`. Pass several path pieces as `AppendSegments("a", "b")`. A `null` segment throws `ArgumentNullException`, and an empty or whitespace-only one
+  (`""`, `"/"`, `"  "`) throws `ArgumentException`. A segment holding a `.` or `..`
   part once split on `/` and `\` (`..`, `../admin`, `a/../b`) throws `ArgumentException`. Segments go into the path even when the route holds a query.
 - The route and `apiPrefix` must be relative: an absolute URI (`https://host/x`), a leading `\\` or `/\` (a leading
   `//` is trimmed), or a `.` / `..` path part (also `%2e`, `%2E%2e`, `a\..\b`, or hidden behind `%2F` / `%5C`
@@ -97,9 +98,12 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
 **Errors and retries**
 - 400, 401, 403, 404 and 500 become `BadParameterApiException`, `UnauthorizedApiException`,
   `ForbiddenApiException`, `NotFoundApiException` and `InternalErrorApiException`; no response becomes
-  `NoResponseApiException`. Any **other** non-2xx status (409, 422, 429, 503 after retries…) becomes
+  `NoResponseApiException`. 429 becomes `TooManyRequestsApiException` (derives from
+  `UnexpectedStatusCodeApiException`), whose `RetryAfter` (`TimeSpan?`) comes from `Retry-After`; it is
+  never retried. Any **other** non-2xx status (409, 422, 503 after retries…) becomes
   `UnexpectedStatusCodeApiException`, whose `StatusCode` property holds the code. All derive from
-  `ApiClientException`; the request resent after a token refresh is mapped the same way.
+  `ApiClientException`; the request resent after a token refresh is mapped the same way. The `Body` of
+  these exceptions holds at most the first 64 KB of the response.
 - The default policy retries 408, 502, 503, 504 and timeouts 3 times (2 s, 4 s, 8 s) for **every**
   verb, POST included. A non-idempotent call can run twice on the server.
 - When the status arrived but the body did not (timeout or connection cut while reading it), the call

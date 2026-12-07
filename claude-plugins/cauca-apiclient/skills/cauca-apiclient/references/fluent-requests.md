@@ -16,8 +16,8 @@ Request("customers").AppendSegments(customerId, "orders", orderId)
 ```
 
 - `AppendSegment(object)` / `AppendSegments(params object[])`: values pass through
-  `Convert.ToString(value, InvariantCulture)`. `null` segments are skipped, which shortens the route
-  without an error. Check required ids before the call.
+  `Convert.ToString(value, InvariantCulture)`. A `null` segment throws `ArgumentNullException` and a segment that is empty or
+  whitespace-only after trimming `/` (`""`, `"/"`, `"  "`) throws `ArgumentException`; nothing is sent.
 - Each segment is trimmed of leading and trailing `/` (`"/details"` → `details`), then escaped with
   `Uri.EscapeDataString`: an inner `/`, `?`, `#`, spaces and `%` are encoded, so one value is exactly
   one segment (`AppendSegment("a/b?c")` → `a%2Fb%3Fc`). Do not escape values yourself (`%` would
@@ -115,11 +115,13 @@ Status codes are mapped after retries (see [registration-and-resilience.md](regi
 | 500 | `InternalErrorApiException` |
 | no response, timeout | `NoResponseApiException` |
 | status received, body not received (timeout or cut while reading it) | `ResponseBodyNotReceivedApiException` (derives from `NoResponseApiException`, has `StatusCode`); never retried |
-| any other non-2xx (409, 422, 429, 503 after retries…) | `UnexpectedStatusCodeApiException`, with `StatusCode` |
+| 429 | `TooManyRequestsApiException` (derives from `UnexpectedStatusCodeApiException`), with `RetryAfter` (`TimeSpan?`, from `Retry-After` seconds or date, never negative, `null` when absent); never retried |
+| any other non-2xx (409, 422, 503 after retries…) | `UnexpectedStatusCodeApiException`, with `StatusCode` |
 
 On a secure client, the request resent after a token refresh goes through the same mapping.
 
-All mapped exceptions derive from `ApiClientException`. For 400, 403, 404, 500 and unexpected codes
+All mapped exceptions derive from `ApiClientException`. The error body is read up to 64 KB; a longer
+body is truncated in `Body`. For 400, 403, 404, 500 and unexpected codes
 the server's body is in the `Body` property (`ResponseBody` stays `null`); `UnauthorizedApiException`
 and `NoResponseApiException` carry none. The helpers read it too:
 
