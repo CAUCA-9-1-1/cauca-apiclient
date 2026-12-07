@@ -97,6 +97,16 @@ namespace Cauca.ApiClient.Tests.Mocks
             return Request(route).AddQueryParameter(name, value).GetStringAsync();
         }
 
+        public Task<string> GetStringWithHeaderAsync(string route, string name, string value)
+        {
+            return Request(route).WithHeader(name, value).GetStringAsync();
+        }
+
+        public Task<string> GetStringWithHeadersAsync(string route, object headers)
+        {
+            return Request(route).WithHeaders(headers).GetStringAsync();
+        }
+
         public Task<string> GetMockStringWithCancellationAsync(CancellationToken cancellationToken)
         {
             return Request("mock").GetStringAsync(cancellationToken);

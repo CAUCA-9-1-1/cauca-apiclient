@@ -22,19 +22,31 @@ internal static class RequestUriBuilder
 
     public static Uri BuildUri(string baseUrl, string apiPrefix, string url, object queryParameters = null)
     {
-        var normalizedBaseUrl = (baseUrl ?? string.Empty).TrimEnd('/') + "/";
+        var normalizedBaseUri = new Uri((baseUrl ?? string.Empty).TrimEnd('/') + "/", UriKind.Absolute);
+        RequestUriValidator.EnsureRelativePath(apiPrefix, nameof(apiPrefix));
+        RequestUriValidator.EnsureRelativePath(GetRoutePath(url), nameof(url));
         var sanitizedPrefix = TrimPathSegment(apiPrefix);
         var sanitizedUrl = TrimRoute(url);
         var baseUri = string.IsNullOrWhiteSpace(sanitizedPrefix)
-            ? new Uri(new Uri(normalizedBaseUrl, UriKind.Absolute), sanitizedUrl)
-            : new Uri(new Uri(normalizedBaseUrl, UriKind.Absolute), $"{sanitizedPrefix}/{sanitizedUrl}");
+            ? new Uri(normalizedBaseUri, sanitizedUrl)
+            : new Uri(normalizedBaseUri, $"{sanitizedPrefix}/{sanitizedUrl}");
         var parameters = EnumerateParameters(queryParameters).ToList();
         var uriBuilder = new UriBuilder(baseUri)
         {
             Query = MergeQueries(baseUri.Query, parameters)
         };
 
+        RequestUriValidator.EnsureUnderBaseUrl(normalizedBaseUri, uriBuilder.Uri);
         return uriBuilder.Uri;
+    }
+
+    private static string GetRoutePath(string route)
+    {
+        if (string.IsNullOrEmpty(route))
+            return route;
+
+        var queryIndex = route.IndexOf('?');
+        return queryIndex < 0 ? route : route[..queryIndex];
     }
 
     private static string MergeQueries(string routeQuery, List<(string Key, object Value)> parameters)

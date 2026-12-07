@@ -61,8 +61,24 @@ internal sealed class FluentRequestDefinition
             if (string.IsNullOrWhiteSpace(key) || value is null)
                 continue;
 
-            Headers[key] = Convert.ToString(value, CultureInfo.InvariantCulture);
+            var headerValue = Convert.ToString(value, CultureInfo.InvariantCulture);
+            EnsureHeaderIsValid(key, headerValue);
+            Headers[key] = headerValue;
         }
+    }
+
+    private static void EnsureHeaderIsValid(string name, string value)
+    {
+        if (ContainsLineBreakOrNull(name))
+            throw new ArgumentException("A header name must not contain CR, LF or NUL characters.", "headers");
+
+        if (ContainsLineBreakOrNull(value))
+            throw new ArgumentException($"The value of header '{name}' must not contain CR, LF or NUL characters.", "headers");
+    }
+
+    private static bool ContainsLineBreakOrNull(string text)
+    {
+        return text.AsSpan().IndexOfAny('\r', '\n', '\0') >= 0;
     }
 
     public void SetBody(object body)
@@ -83,6 +99,7 @@ internal sealed class FluentRequestDefinition
         var queryIndex = route.IndexOf('?');
         var path = queryIndex < 0 ? route : route[..queryIndex];
         var query = queryIndex < 0 ? string.Empty : route[queryIndex..];
+        RequestUriValidator.EnsureRelativePath(path, nameof(Route));
 
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(path))
