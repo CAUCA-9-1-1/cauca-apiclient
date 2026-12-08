@@ -14,11 +14,11 @@ description: >
 
 # Cauca.ApiClient
 
-Package `Cauca.ApiClient` 4.2.0, `net10.0` and `net11.0`. Source: the `cauca-apiclient` repository
-(GitHub `CAUCA-9-1-1`), project `Cauca.ApiClient/`. Every fact below was checked on 2026-12-07 against
-the 4.2.0 source plus the fixes of issues #12 and #15 (route query, segment escaping, exception mapping,
-body timeout, route and header validation, 429, shared client), which ship in the first release after
-4.2.0. On 4.2.0 itself, read "Still on 4.2.0" below.
+Package `Cauca.ApiClient` 4.3.0, `net10.0` and `net11.0`. Source: the `cauca-apiclient` repository
+(GitHub `CAUCA-9-1-1`), project `Cauca.ApiClient/`. Every fact below was checked on 2026-12-08 against
+the 4.3.0 source, which carries the fixes of issues #12 and #15 (route query, segment escaping, exception
+mapping, body timeout, route and header validation, 429, shared client). On 4.2.0 or older, read
+"Still on 4.2.0" below.
 The repository's `docs/UPGRADING.md` is the migration guide. Where it disagrees with this skill, the
 source wins.
 

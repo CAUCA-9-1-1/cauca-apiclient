@@ -8,13 +8,13 @@
     <Copyright>2026</Copyright>
     <PackageProjectUrl>https://github.com/CAUCA-9-1-1/cauca-apiclient</PackageProjectUrl>
     <RepositoryUrl>https://github.com/CAUCA-9-1-1/cauca-apiclient</RepositoryUrl>
-    <Version>4.2.0</Version>
-    <AssemblyVersion>4.2.0.0</AssemblyVersion>
-    <FileVersion>4.2.0.0</FileVersion>
-    <PackageReleaseNotes>4.2.0 — Adds .NET 11 support: the package now targets both net10.0 and net11.0. Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Http follow the target framework (10.0.x on net10.0, 11.0.x on net11.0). Polly moves from 8.7.x to 8.9.x; a host that pins an older Polly directly must raise it. No public API change; backwards compatible with 4.1.x consumers.</PackageReleaseNotes>
+    <Version>4.3.0</Version>
+    <AssemblyVersion>4.3.0.0</AssemblyVersion>
+    <FileVersion>4.3.0.0</FileVersion>
+    <PackageReleaseNotes>4.3.0 — Fluent API (FluentBaseService / FluentBaseSecureService) fixes and validation. A query string written in the route is kept. Path segments are escaped with Uri.EscapeDataString (do not pre-escape them); null, empty, "." or ".." segments and empty segment lists throw. Routes, API prefixes and header values are validated and throw ArgumentException before anything is sent. RequestTimeoutInSeconds covers the body read, and a call whose status was received but whose body was not is never retried (ResponseBodyNotReceivedApiException). Unmapped status codes throw UnexpectedStatusCodeApiException; 429 throws TooManyRequestsApiException with RetryAfter. Failed-response bodies are read up to 64 KB. Without a client factory, connections are pooled through one shared handler. New public exception types only, no public signature change; behaviour changes are listed in docs/UPGRADING.md. The legacy BaseService / BaseSecureService are unchanged.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>4.1.2</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>4.2.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <ItemGroup>
