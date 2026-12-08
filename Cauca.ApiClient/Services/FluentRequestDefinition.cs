@@ -69,20 +69,24 @@ internal sealed class FluentRequestDefinition
     {
         foreach (var (key, value) in RequestUriBuilder.EnumerateParameters(headers))
         {
+            EnsureHeaderNameIsValid(key);
             if (string.IsNullOrWhiteSpace(key) || value is null)
                 continue;
 
             var headerValue = Convert.ToString(value, CultureInfo.InvariantCulture);
-            EnsureHeaderIsValid(key, headerValue);
+            EnsureHeaderValueIsValid(key, headerValue);
             Headers[key] = headerValue;
         }
     }
 
-    private static void EnsureHeaderIsValid(string name, string value)
+    private static void EnsureHeaderNameIsValid(string name)
     {
         if (ContainsLineBreakOrNull(name))
             throw new ArgumentException("A header name must not contain CR, LF or NUL characters.", "name");
+    }
 
+    private static void EnsureHeaderValueIsValid(string name, string value)
+    {
         if (!IsPrintableHeaderValue(value))
             throw new ArgumentException($"The value of header '{name}' must contain only printable ASCII characters and tabs.", "value");
     }

@@ -14,7 +14,7 @@ internal static partial class RequestUriValidator
             return;
 
         var trimmed = value.Trim();
-        if (HasUriScheme().IsMatch(trimmed))
+        if (HasUriScheme().IsMatch(trimmed.TrimStart('/')))
             throw new ArgumentException("The value must be a relative path, not an absolute URI.", parameterName);
 
         if (StartsWithBackslashNetworkPath(trimmed))

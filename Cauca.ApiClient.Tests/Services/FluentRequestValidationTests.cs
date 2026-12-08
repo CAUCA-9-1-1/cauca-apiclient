@@ -43,6 +43,7 @@ public class FluentRequestValidationTests
     [TestCase("a%5c..%5cb")]
     [TestCase(" //evil.test/x")]
     [TestCase("\t//evil.test/x")]
+    [TestCase("/https://evil.test/x")]
     public async Task Request_RouteIsNotAllowed_ThrowsArgumentExceptionAndSendsNothing(string route)
     {
         var action = () => CreateRepository().GetStringAsync(route);
@@ -71,12 +72,14 @@ public class FluentRequestValidationTests
         uri.AbsolutePath.Should().Be(expectedPath);
     }
 
-    [Test]
-    public async Task SecureRequest_RouteIsNotAllowedAndLoggedOut_ThrowsBeforeAnyRequestIsSent()
+    [TestCase("https://evil.test/x")]
+    [TestCase("/https://evil.test/x")]
+    [TestCase("//https://evil.test/x")]
+    public async Task SecureRequest_RouteIsNotAllowedAndLoggedOut_ThrowsBeforeAnyRequestIsSent(string route)
     {
         var repository = new MockSecureRepository(configuration, handler.CreateClientFactory());
 
-        var action = () => repository.GetStringAsync("https://evil.test/x");
+        var action = () => repository.GetStringAsync(route);
 
         await action.Should().ThrowAsync<ArgumentException>();
         handler.Requests.Should().BeEmpty();
@@ -164,6 +167,8 @@ public class FluentRequestValidationTests
     [TestCase("X-Test\r\nInjected", "value")]
     [TestCase("X-Test\n", "value")]
     [TestCase("X\0Test", "value")]
+    [TestCase("\r\n", "value")]
+    [TestCase("\n", null)]
     public async Task WithHeader_NameContainsForbiddenCharacter_ThrowsArgumentException(string name, string value)
     {
         var action = () => CreateRepository().GetStringWithHeaderAsync("orders", name, value);
