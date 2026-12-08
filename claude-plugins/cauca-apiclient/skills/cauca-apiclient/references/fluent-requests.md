@@ -16,14 +16,25 @@ Request("customers").AppendSegments(customerId, "orders", orderId)
 ```
 
 - `AppendSegment(object)` / `AppendSegments(params object[])`: values pass through
-  `Convert.ToString(value, InvariantCulture)`. `null` segments are skipped, which shortens the route
-  without an error. Check required ids before the call.
+  `Convert.ToString(value, InvariantCulture)`. A `null` segment throws `ArgumentNullException` and a
+  segment that is empty or whitespace-only after trimming `/` (`""`, `"/"`, `"  "`) throws `ArgumentException`; nothing is
+  sent. `AppendSegments()` with an empty array throws `ArgumentException`, with a `null` array
+  `ArgumentNullException`.
 - Each segment is trimmed of leading and trailing `/` (`"/details"` → `details`), then escaped with
   `Uri.EscapeDataString`: an inner `/`, `?`, `#`, spaces and `%` are encoded, so one value is exactly
   one segment (`AppendSegment("a/b?c")` → `a%2Fb%3Fc`). Do not escape values yourself (`%` would
   become `%25`). To add several path pieces, pass them separately: `AppendSegments("a", "b")`.
-- A segment equal to `.` or `..` (after trimming) throws `ArgumentException`: `System.Uri` would
-  otherwise normalise it and call another endpoint. `...` or `a..b` are accepted.
+- A segment holding a `.` or `..` part once split on `/` and `\` (after trimming: `..`, `../admin`,
+  `a/../b`) throws `ArgumentException`: `System.Uri` would otherwise normalise it and call another
+  endpoint. `a/b` is still one segment, sent as `a%2Fb`. `...` or `a..b` are accepted.
+- The route and the API prefix must be relative. An absolute URI (`https://host/x`), a value that still starts
+  with `/` or `\` once its leading `/` and whitespace are trimmed (`\\host`, ` //host`; a plain leading `//` is
+  trimmed), or a `.` / `..` path part (also percent-encoded `%2e`, `%2E%2e`, or backslash-separated
+  `a\..\b`, or hidden behind an encoded separator such as `a%2F..%2Fb` or `a%5C..%5Cb`) throws
+  `ArgumentException`, and so does a `#` in the route path (a `#` in the route query is kept). After building, the URI must keep the base URL's scheme, host and
+  port and stay under its path. `...`, `a..b`, `v1.2` and `..` inside the route query are accepted. The
+  login and refresh URLs follow the same rules. A colon in the first path part reads as a URI scheme and
+  throws: put such a value in `AppendSegment`, which sends it as `%3A`.
 - The route itself is not escaped. A query string in the route is kept and merged with the builder's
   parameters: `Request("orders?status=open").AddQueryParameter("page", 2)` → `orders?status=open&page=2`.
   A builder parameter whose name matches a route parameter (case-insensitive) replaces it; a `null`
@@ -55,7 +66,8 @@ Request("orders")
 
 `WithHeader(name, value)` and `WithHeaders(object)` (same shapes as the query). Names are
 case-insensitive, `null` values are skipped, values are added to the request headers with
-`TryAddWithoutValidation`. Content headers (`Content-Type`, `Content-Language`…) are **silently
+`TryAddWithoutValidation`. A name containing CR, LF or NUL, or a value holding anything but a tab and printable
+ASCII (0x20-0x7E), throws `ArgumentException` (the message never contains the value). Content headers (`Content-Type`, `Content-Language`…) are **silently
 dropped** there. A secure client adds `Authorization` itself: do not set it.
 
 ## Body
@@ -106,11 +118,13 @@ Status codes are mapped after retries (see [registration-and-resilience.md](regi
 | 500 | `InternalErrorApiException` |
 | no response, timeout | `NoResponseApiException` |
 | status received, body not received (timeout or cut while reading it) | `ResponseBodyNotReceivedApiException` (derives from `NoResponseApiException`, has `StatusCode`); never retried |
-| any other non-2xx (409, 422, 429, 503 after retries…) | `UnexpectedStatusCodeApiException`, with `StatusCode` |
+| 429 | `TooManyRequestsApiException` (derives from `UnexpectedStatusCodeApiException`), with `RetryAfter` (`TimeSpan?`, from `Retry-After` seconds or date, never negative, `null` when absent; it comes from the server and can be very large, so clamp it before `Task.Delay`); never retried |
+| any other non-2xx (409, 422, 503 after retries…) | `UnexpectedStatusCodeApiException`, with `StatusCode` |
 
 On a secure client, the request resent after a token refresh goes through the same mapping.
 
-All mapped exceptions derive from `ApiClientException`. For 400, 403, 404, 500 and unexpected codes
+All mapped exceptions derive from `ApiClientException`. The error body is read up to 64 KB; a longer
+body is truncated in `Body`. For 400, 403, 404, 500 and unexpected codes
 the server's body is in the `Body` property (`ResponseBody` stays `null`); `UnauthorizedApiException`
 and `NoResponseApiException` carry none. The helpers read it too:
 

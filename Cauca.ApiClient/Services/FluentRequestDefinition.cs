@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace Cauca.ApiClient.Services;
 
@@ -8,6 +9,7 @@ internal sealed class FluentRequestDefinition
 {
     public FluentRequestDefinition(string route)
     {
+        RequestUriValidator.EnsureRelativePath(RequestUriBuilder.SplitRoute(route).Path, nameof(route));
         Route = route;
     }
 
@@ -25,10 +27,14 @@ internal sealed class FluentRequestDefinition
 
     public void AppendSegments(IEnumerable<object> segments)
     {
+        ArgumentNullException.ThrowIfNull(segments);
+
+        if (!segments.Any())
+            throw new ArgumentException("At least one path segment is required.", nameof(segments));
+
         foreach (var segment in segments)
         {
-            if (segment is null)
-                continue;
+            ArgumentNullException.ThrowIfNull(segment, "segment");
 
             Segments.Add(EscapeSegment(Convert.ToString(segment, CultureInfo.InvariantCulture)));
         }
@@ -36,9 +42,14 @@ internal sealed class FluentRequestDefinition
 
     private static string EscapeSegment(string value)
     {
-        var trimmed = value.Trim('/');
-        if (trimmed is "." or "..")
-            throw new ArgumentException($"The path segment '{value}' is not allowed because it navigates the path.");
+        var trimmed = value?.Trim('/');
+        if (trimmed is null)
+            throw new ArgumentNullException("segment");
+
+        if (string.IsNullOrWhiteSpace(trimmed))
+            throw new ArgumentException("The path segment must not be empty.", "segment");
+
+        RequestUriValidator.EnsureSegmentDoesNotNavigate(trimmed, "segment");
 
         return Uri.EscapeDataString(trimmed);
     }
@@ -58,11 +69,36 @@ internal sealed class FluentRequestDefinition
     {
         foreach (var (key, value) in RequestUriBuilder.EnumerateParameters(headers))
         {
+            EnsureHeaderNameIsValid(key);
             if (string.IsNullOrWhiteSpace(key) || value is null)
                 continue;
 
-            Headers[key] = Convert.ToString(value, CultureInfo.InvariantCulture);
+            var headerValue = Convert.ToString(value, CultureInfo.InvariantCulture);
+            EnsureHeaderValueIsValid(key, headerValue);
+            Headers[key] = headerValue;
         }
+    }
+
+    private static void EnsureHeaderNameIsValid(string name)
+    {
+        if (ContainsLineBreakOrNull(name))
+            throw new ArgumentException("A header name must not contain CR, LF or NUL characters.", "name");
+    }
+
+    private static void EnsureHeaderValueIsValid(string name, string value)
+    {
+        if (!IsPrintableHeaderValue(value))
+            throw new ArgumentException($"The value of header '{name}' must contain only printable ASCII characters and tabs.", "value");
+    }
+
+    private static bool IsPrintableHeaderValue(string value)
+    {
+        return value is null || value.All(character => character is '\t' or (>= ' ' and <= '~'));
+    }
+
+    private static bool ContainsLineBreakOrNull(string text)
+    {
+        return text.AsSpan().IndexOfAny('\r', '\n', '\0') >= 0;
     }
 
     public void SetBody(object body)
@@ -79,10 +115,7 @@ internal sealed class FluentRequestDefinition
 
     public string BuildRoute()
     {
-        var route = Route ?? string.Empty;
-        var queryIndex = route.IndexOf('?');
-        var path = queryIndex < 0 ? route : route[..queryIndex];
-        var query = queryIndex < 0 ? string.Empty : route[queryIndex..];
+        var (path, query) = RequestUriBuilder.SplitRoute(Route);
 
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(path))

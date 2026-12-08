@@ -22,19 +22,37 @@ internal static class RequestUriBuilder
 
     public static Uri BuildUri(string baseUrl, string apiPrefix, string url, object queryParameters = null)
     {
-        var normalizedBaseUrl = (baseUrl ?? string.Empty).TrimEnd('/') + "/";
+        var normalizedBaseUri = new Uri((baseUrl ?? string.Empty).TrimEnd('/') + "/", UriKind.Absolute);
+        RequestUriValidator.EnsureRelativePath(apiPrefix, nameof(apiPrefix));
+        RequestUriValidator.EnsureRelativePath(SplitRoute(url).Path, "route");
         var sanitizedPrefix = TrimPathSegment(apiPrefix);
         var sanitizedUrl = TrimRoute(url);
         var baseUri = string.IsNullOrWhiteSpace(sanitizedPrefix)
-            ? new Uri(new Uri(normalizedBaseUrl, UriKind.Absolute), sanitizedUrl)
-            : new Uri(new Uri(normalizedBaseUrl, UriKind.Absolute), $"{sanitizedPrefix}/{sanitizedUrl}");
+            ? new Uri(normalizedBaseUri, sanitizedUrl)
+            : new Uri(normalizedBaseUri, $"{sanitizedPrefix}/{sanitizedUrl}");
         var parameters = EnumerateParameters(queryParameters).ToList();
         var uriBuilder = new UriBuilder(baseUri)
         {
             Query = MergeQueries(baseUri.Query, parameters)
         };
 
+        var allowedRoot = string.IsNullOrWhiteSpace(sanitizedPrefix)
+            ? normalizedBaseUri
+            : new Uri(normalizedBaseUri, sanitizedPrefix + "/");
+        RequestUriValidator.EnsureUnderBaseUrl(normalizedBaseUri, allowedRoot);
+        RequestUriValidator.EnsureUnderBaseUrl(allowedRoot, uriBuilder.Uri);
         return uriBuilder.Uri;
+    }
+
+    internal static (string Path, string Query) SplitRoute(string route)
+    {
+        if (string.IsNullOrEmpty(route))
+            return (string.Empty, string.Empty);
+
+        var queryIndex = route.IndexOf('?');
+        return queryIndex < 0
+            ? (route, string.Empty)
+            : (route[..queryIndex], route[queryIndex..]);
     }
 
     private static string MergeQueries(string routeQuery, List<(string Key, object Value)> parameters)
@@ -59,13 +77,8 @@ internal static class RequestUriBuilder
 
     private static string TrimRoute(string route)
     {
-        if (string.IsNullOrWhiteSpace(route))
-            return string.Empty;
-
-        var queryIndex = route.IndexOf('?');
-        return queryIndex < 0
-            ? TrimPathSegment(route)
-            : TrimPathSegment(route[..queryIndex]) + route[queryIndex..];
+        var (path, query) = SplitRoute(route);
+        return TrimPathSegment(path) + query;
     }
 
     private static string TrimPathSegment(string value)

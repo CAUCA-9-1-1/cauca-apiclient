@@ -92,9 +92,29 @@ namespace Cauca.ApiClient.Tests.Mocks
             return Request(route).AppendSegment(segment).GetStringAsync();
         }
 
+        public Task<string> GetStringWithSegmentsAsync(string route, params object[] segments)
+        {
+            return Request(route).AppendSegments(segments).GetStringAsync();
+        }
+
+        public HttpClient ResolveClient()
+        {
+            return Client();
+        }
+
         public Task<string> GetStringWithQueryParameterAsync(string route, string name, object value)
         {
             return Request(route).AddQueryParameter(name, value).GetStringAsync();
+        }
+
+        public Task<string> GetStringWithHeaderAsync(string route, string name, string value)
+        {
+            return Request(route).WithHeader(name, value).GetStringAsync();
+        }
+
+        public Task<string> GetStringWithHeadersAsync(string route, object headers)
+        {
+            return Request(route).WithHeaders(headers).GetStringAsync();
         }
 
         public Task<string> GetMockStringWithCancellationAsync(CancellationToken cancellationToken)

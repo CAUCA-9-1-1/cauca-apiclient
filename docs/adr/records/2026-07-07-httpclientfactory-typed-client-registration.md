@@ -38,3 +38,24 @@ Chosen option: **Option A**, because factory-managed named clients give correct 
 - Named `HttpClient` timeout stays `Timeout.InfiniteTimeSpan`; the effective timeout is applied per request by the service via a linked `CancellationTokenSource`.
 - The resolved client name defaults to the client type's `FullName`; a `Func<HttpClient>` is injected only when a public constructor accepts one.
 - `AddCaucaExternalSystemAuth` registers a dedicated `CaucaExternalSystemAuth:{name}` client and attaches `CaucaExternalSystemAuthHandler`.
+
+## Amendment 2026-12-07: Shared HttpClient For The Factory-Less Fallback
+
+* Status: accepted
+* Date: 2026-12-07
+* Deciders: Cauca.ApiClient maintainers
+* Technical Story: https://github.com/CAUCA-9-1-1/cauca-apiclient/issues/15
+
+### Context
+
+Option B ("inject a single shared `HttpClient`") was rejected. A fluent service or token handler built without a `Func<HttpClient>` still created a new `HttpClient` for every send, which exhausts sockets and prevents pooling.
+
+### Decision
+
+Option B is now used, only for the factory-less fallback. A single static `SocketsHttpHandler` is shared, with `PooledConnectionLifetime` of 2 minutes (DNS refresh and pooling) and `UseCookies = false` (no cookie jar shared across identities). Each call gets a new `HttpClient` over it (`disposeHandler: false`) with an infinite `Timeout`, so the per-attempt timeout stays in the service. The DI path (Option A) is unchanged.
+
+### Consequences
+
+* Good: No socket exhaustion for clients built without a factory.
+* Good: Headers set on, or disposal of, the client returned by `Client()` affect only that client, never the shared handler.
+* Bad: A short-lived `HttpClient` object is allocated per call (cheap; the handler and its connections are reused).

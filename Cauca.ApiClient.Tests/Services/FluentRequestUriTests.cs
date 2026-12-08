@@ -96,12 +96,16 @@ public class FluentRequestUriTests
 
     [TestCase(".")]
     [TestCase("..")]
+    [TestCase("../admin")]
+    [TestCase("a/../../b")]
+    [TestCase("a\\..\\b")]
     [TestCase("/..")]
     public async Task AppendSegment_ValueNavigatesThePath_ThrowsArgumentException(string segment)
     {
         var action = () => repo.GetStringWithSegmentAsync("orders", segment);
 
-        await action.Should().ThrowAsync<ArgumentException>().WithMessage($"*'{segment}'*");
+        var thrown = (await action.Should().ThrowAsync<ArgumentException>()).Which;
+        thrown.Message.Should().Be("The path segment is not allowed because it navigates the path. (Parameter 'segment')");
     }
 
     [TestCase("...")]
@@ -111,5 +115,105 @@ public class FluentRequestUriTests
         await repo.GetStringWithSegmentAsync("orders", segment);
 
         handler.Requests.Should().ContainSingle().Which.Uri.AbsolutePath.Should().Be($"/orders/{segment}");
+    }
+
+    [Test]
+    public async Task AppendSegment_ValueIsNull_ThrowsArgumentNullExceptionAndSendsNothing()
+    {
+        var action = () => repo.GetStringWithSegmentAsync("orders", null);
+
+        (await action.Should().ThrowAsync<ArgumentNullException>()).Which.ParamName.Should().Be("segment");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [TestCase("")]
+    [TestCase("/")]
+    [TestCase("//")]
+    [TestCase("  ")]
+    public async Task AppendSegment_ValueIsEmptyAfterTrimmingSlashes_ThrowsArgumentExceptionAndSendsNothing(string segment)
+    {
+        var action = () => repo.GetStringWithSegmentAsync("orders", segment);
+
+        (await action.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("segment");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AppendSegments_OneValueIsNull_ThrowsArgumentNullExceptionAndSendsNothing()
+    {
+        var action = () => repo.GetStringWithSegmentsAsync("orders", 5, null, "roles");
+
+        await action.Should().ThrowAsync<ArgumentNullException>();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [TestCase("")]
+    [TestCase("/")]
+    [TestCase("//")]
+    [TestCase("  ")]
+    public async Task AppendSegments_OneValueIsEmpty_ThrowsArgumentExceptionAndSendsNothing(string segment)
+    {
+        var action = () => repo.GetStringWithSegmentsAsync("orders", 5, segment, "roles");
+
+        await action.Should().ThrowAsync<ArgumentException>();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AppendSegment_ValueConvertsToNullString_ThrowsArgumentNullExceptionAndSendsNothing()
+    {
+        var action = () => repo.GetStringWithSegmentAsync("orders", new NullStringValue());
+
+        (await action.Should().ThrowAsync<ArgumentNullException>()).Which.ParamName.Should().Be("segment");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    private sealed class NullStringValue
+    {
+        public override string ToString() => null;
+    }
+
+    [Test]
+    public async Task AppendSegments_CollectionIsEmpty_ThrowsArgumentExceptionAndSendsNothing()
+    {
+        var action = () => repo.GetStringWithSegmentsAsync("orders", new object[0]);
+
+        (await action.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("segments");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AppendSegments_CollectionIsNull_ThrowsArgumentNullExceptionAndSendsNothing()
+    {
+        var action = () => repo.GetStringWithSegmentsAsync("orders", (object[])null);
+
+        (await action.Should().ThrowAsync<ArgumentNullException>()).Which.ParamName.Should().Be("segments");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AppendSegment_ValueIsEmpty_MessageDoesNotEchoValue()
+    {
+        var action = () => repo.GetStringWithSegmentAsync("orders", "  ");
+
+        var thrown = (await action.Should().ThrowAsync<ArgumentException>()).Which;
+        thrown.Message.Should().Be("The path segment must not be empty. (Parameter 'segment')");
+    }
+
+    [TestCase("0")]
+    [TestCase("a")]
+    public async Task AppendSegment_ValueIsShortButNotEmpty_IsAccepted(string segment)
+    {
+        await repo.GetStringWithSegmentAsync("orders", segment);
+
+        handler.Requests.Should().ContainSingle().Which.Uri.AbsolutePath.Should().Be($"/orders/{segment}");
+    }
+
+    [Test]
+    public async Task AppendSegments_ValuesAreNotEmpty_BuildsPath()
+    {
+        await repo.GetStringWithSegmentsAsync("orders", 0, "a", "roles");
+
+        handler.Requests.Should().ContainSingle().Which.Uri.AbsolutePath.Should().Be("/orders/0/a/roles");
     }
 }
