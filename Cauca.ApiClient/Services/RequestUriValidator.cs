@@ -10,6 +10,12 @@ internal static partial class RequestUriValidator
 
     public static void EnsureRelativePath(string value, string parameterName)
     {
+        EnsureRelativePathForm(value, parameterName);
+        EnsureRelativePathForm(value?.Trim('/'), parameterName);
+    }
+
+    private static void EnsureRelativePathForm(string value, string parameterName)
+    {
         if (string.IsNullOrWhiteSpace(value))
             return;
 
