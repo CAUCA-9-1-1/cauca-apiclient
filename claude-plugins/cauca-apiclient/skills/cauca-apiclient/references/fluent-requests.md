@@ -27,8 +27,9 @@ Request("customers").AppendSegments(customerId, "orders", orderId)
 - A segment holding a `.` or `..` part once split on `/` and `\` (after trimming: `..`, `../admin`,
   `a/../b`) throws `ArgumentException`: `System.Uri` would otherwise normalise it and call another
   endpoint. `a/b` is still one segment, sent as `a%2Fb`. `...` or `a..b` are accepted.
-- The route and the API prefix must be relative. An absolute URI (`https://host/x`), a value starting with
-  `\\` or `/\` (a leading `//` is trimmed), or a `.` / `..` path part (also percent-encoded `%2e`, `%2E%2e`, or backslash-separated
+- The route and the API prefix must be relative. An absolute URI (`https://host/x`), a value that still starts
+  with `/` or `\` once its leading `/` and whitespace are trimmed (`\\host`, ` //host`; a plain leading `//` is
+  trimmed), or a `.` / `..` path part (also percent-encoded `%2e`, `%2E%2e`, or backslash-separated
   `a\..\b`, or hidden behind an encoded separator such as `a%2F..%2Fb` or `a%5C..%5Cb`) throws
   `ArgumentException`, and so does a `#` in the route path (a `#` in the route query is kept). After building, the URI must keep the base URL's scheme, host and
   port and stay under its path. `...`, `a..b`, `v1.2` and `..` inside the route query are accepted. The

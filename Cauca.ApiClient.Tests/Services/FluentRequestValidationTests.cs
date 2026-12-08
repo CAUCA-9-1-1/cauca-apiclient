@@ -75,6 +75,10 @@ public class FluentRequestValidationTests
     [TestCase("https://evil.test/x")]
     [TestCase("/https://evil.test/x")]
     [TestCase("//https://evil.test/x")]
+    [TestCase("//\\\\evil.test\\x")]
+    [TestCase(" //evil.test/x")]
+    [TestCase("\t//evil.test/x")]
+    [TestCase("/ /evil.test/x")]
     public async Task SecureRequest_RouteIsNotAllowedAndLoggedOut_ThrowsBeforeAnyRequestIsSent(string route)
     {
         var repository = new MockSecureRepository(configuration, handler.CreateClientFactory());

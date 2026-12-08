@@ -82,8 +82,8 @@ services.AddSecureClient<OrdersClient>(ServiceLifetime.Scoped);
   `ArgumentNullException`. A segment holding a `.` or `..` part once split on `/` and `\` (`..`,
   `../admin`, `a/../b`) throws `ArgumentException`. Segments go into the path even when the route holds
   a query.
-- The route and `apiPrefix` must be relative: an absolute URI (`https://host/x`), a leading `\\` or `/\` (a leading
-  `//` is trimmed), or a `.` / `..` path part (also `%2e`, `%2E%2e`, `a\..\b`, or hidden behind `%2F` / `%5C`
+- The route and `apiPrefix` must be relative: an absolute URI (`https://host/x`), a value that still starts with `/`
+  or `\` once its leading `/` and whitespace are trimmed (`\\host`, ` //host`; a plain leading `//` is trimmed), or a `.` / `..` path part (also `%2e`, `%2E%2e`, `a\..\b`, or hidden behind `%2F` / `%5C`
   as in `a%2F..%2Fb`) or a `#` in the route path throws `ArgumentException`, as does a final URI outside the base URL (scheme, host, port, path). `...`,
   `a..b`, `v1.2` and `..` in the route query are fine. This also covers the login and refresh URLs.
   A colon in the first path part reads as a URI scheme and throws: put such a value in `AppendSegment`,
